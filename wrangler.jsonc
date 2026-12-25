@@ -3,7 +3,7 @@
   "name": "doctorstore-v2",
   "compatibility_date": "2026-12-25",
   "assets": {
-    "directory": "./public"
+    "directory": "."
   },
   "d1_databases": [
     {
