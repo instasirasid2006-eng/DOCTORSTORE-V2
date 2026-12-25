@@ -1,8 +1,15 @@
 {
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
-  "name": "doctor-store",
+  "name": "doctorstore-v2",
   "compatibility_date": "2026-12-25",
-"assets": {
-  "directory": "."
-  }
+  "assets": {
+    "directory": "./public"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "doctorstore-db",
+      "database_id": "1ba22374-cd86-4b7b-b44c-08526e821816"
+    }
+  ]
 }
