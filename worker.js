@@ -522,6 +522,151 @@ async function api(request, env, url) {
     }, 201);
   }
 
+  // ข้อมูลกระเป๋าเงินและประวัติเติมเงินของสมาชิก (อ่านจาก D1 เท่านั้น)
+  if (path === "/api/wallet" && method === "GET") {
+    const member = await getSession(request, db, "member");
+    if (!member?.id) return json({ error: "กรุณาเข้าสู่ระบบสมาชิก" }, 401);
+    const wallet = await db.prepare("SELECT balance FROM wallet_accounts WHERE user_id=?").bind(member.id).first();
+    const rows = await db.prepare(
+      "SELECT id, amount, amount_in_slip, method, status, reason, file_name, created_at, verified_at, trans_ref FROM topup_payments WHERE user_id=? ORDER BY created_at DESC LIMIT 100"
+    ).bind(member.id).all();
+    const topups = (rows.results || []).map(x => ({
+      id: x.id, amount: x.amount, amountInSlip: x.amount_in_slip, method: x.method, status: x.status,
+      reason: x.reason || "", fileName: x.file_name || "", date: x.created_at,
+      verifiedAt: x.verified_at || null, transRef: x.trans_ref || null
+    }));
+    return json({ balance: Number(wallet?.balance || 0), topups });
+  }
+
+  // ส่งสลิปธนาคาร: ตรวจด้วย EasySlip และเติมเครดิตใน D1 เมื่อผ่านทุกเงื่อนไขเท่านั้น
+  if (path === "/api/topups" && method === "POST") {
+    const member = await getSession(request, db, "member");
+    if (!member?.id) return json({ error: "กรุณาเข้าสู่ระบบสมาชิกก่อนเติมเงิน" }, 401);
+    if (!env.EASYSLIP_API_KEY) return json({ error: "ระบบตรวจสลิปยังไม่พร้อม กรุณาติดต่อแอดมิน" }, 503);
+
+    let form;
+    try { form = await request.formData(); } catch { return json({ error: "ข้อมูลอัปโหลดไม่ถูกต้อง" }, 400); }
+    const amount = Number(form.get("amount"));
+    const image = form.get("image");
+    if (!Number.isInteger(amount) || amount < 1 || amount > 50000) {
+      return json({ error: "จำนวนเงินต้องเป็นจำนวนเต็ม 1–50,000 บาท" }, 400);
+    }
+    if (!image || typeof image.arrayBuffer !== "function") return json({ error: "กรุณาแนบรูปสลิป" }, 400);
+    if (image.size < 1 || image.size > 4 * 1024 * 1024) return json({ error: "รูปสลิปต้องมีขนาดไม่เกิน 4 MB" }, 413);
+    const allowedTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
+    if (!allowedTypes.has(image.type)) return json({ error: "รองรับไฟล์ JPG, PNG, GIF และ WebP เท่านั้น" }, 415);
+
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const verifyForm = new FormData();
+    verifyForm.set("image", image, image.name || "slip-image");
+    verifyForm.set("matchAccount", "true");
+    verifyForm.set("matchAmount", String(amount));
+    verifyForm.set("checkDuplicate", "true");
+    verifyForm.set("remark", `DoctorStore topup ${id}`);
+
+    let apiResult = null;
+    let apiFailure = "";
+    try {
+      const response = await fetch("https://api.easyslip.com/v2/verify/bank", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${env.EASYSLIP_API_KEY}` },
+        body: verifyForm
+      });
+      apiResult = await response.json();
+      if (!response.ok || apiResult?.success !== true) {
+        apiFailure = String(apiResult?.error?.message || `EasySlip ตอบกลับ HTTP ${response.status}`).slice(0, 300);
+      }
+    } catch (error) {
+      apiFailure = String(error?.message || "เชื่อมต่อระบบตรวจสลิปไม่ได้").slice(0, 300);
+    }
+
+    const data = apiResult?.data || {};
+    const rawSlip = data.rawSlip || data.raw_slip || {};
+    const transRef = String(data.transRef || rawSlip.transRef || "").trim();
+    const matchedAccount = data.matchedAccount;
+    const amountInSlip = Number(data.amountInSlip ?? rawSlip.amount?.amount ?? NaN);
+    const duplicate = data.isDuplicate;
+    const amountMatched = data.isAmountMatched === true && amountInSlip === amount;
+    const accountMatched = !!matchedAccount;
+    const passed = !apiFailure && apiResult?.success === true && duplicate === false && amountMatched && accountMatched && !!transRef;
+
+    if (passed) {
+      try {
+        await db.batch([
+          db.prepare(`INSERT INTO topup_payments
+            (id,user_id,amount,method,status,trans_ref,amount_in_slip,receiver_name,receiver_bank,reason,file_name,created_at,verified_at)
+            VALUES (?,?,?,'other','อนุมัติแล้ว',?,?,?,?,?,?,?,?)`)
+            .bind(id, member.id, amount, transRef, amountInSlip,
+              matchedAccount.nameTh || matchedAccount.nameEn || null,
+              matchedAccount.bank?.nameTh || matchedAccount.bank?.nameEn || null,
+              null, String(image.name || "slip-image").slice(0,180), now, now),
+          db.prepare(`INSERT INTO wallet_accounts (user_id,balance,updated_at) VALUES (?,?,?)
+            ON CONFLICT(user_id) DO UPDATE SET balance=wallet_accounts.balance+excluded.balance, updated_at=excluded.updated_at`)
+            .bind(member.id, amount, now),
+          db.prepare(`INSERT INTO wallet_transactions (id,user_id,topup_id,amount,type,created_at)
+            VALUES (?,?,?,?,'topup',?)`).bind(crypto.randomUUID(), member.id, id, amount, now)
+        ]);
+        const wallet = await db.prepare("SELECT balance FROM wallet_accounts WHERE user_id=?").bind(member.id).first();
+        return json({ ok: true, status: "อนุมัติแล้ว", credited: true, balance: Number(wallet?.balance || 0), message: "ตรวจสอบสลิปผ่านและเติมเครดิตเรียบร้อยแล้ว" }, 201);
+      } catch (error) {
+        // Unique trans_ref or topup constraint: never credit a reused transfer.
+        if (/UNIQUE|constraint/i.test(String(error?.message || error))) {
+          return json({ error: "สลิปนี้ถูกใช้เติมเงินไปแล้ว ไม่สามารถใช้ซ้ำได้" }, 409);
+        }
+        throw error;
+      }
+    }
+
+    // ผลไม่ครบทุกเงื่อนไขหรือ API ขัดข้อง: เก็บเป็นรายการรอตรวจสอบ โดยไม่เพิ่มเครดิต
+    let reason = apiFailure || (duplicate === true ? "ตรวจพบสลิปซ้ำ" : !amountMatched ? "ยอดเงินในสลิปไม่ตรงกับยอดที่เลือก" : !accountMatched ? "ไม่พบบัญชีผู้รับที่ลงทะเบียนไว้" : !transRef ? "ไม่พบเลขอ้างอิงธุรกรรม" : "ผลตรวจสอบไม่ครบเงื่อนไขอัตโนมัติ");
+    try {
+      await db.prepare(`INSERT INTO topup_payments
+        (id,user_id,amount,method,status,trans_ref,amount_in_slip,receiver_name,receiver_bank,reason,file_name,created_at,verified_at)
+        VALUES (?,?,?,'other','รอตรวจสอบ',?,?,?,?,?,?,?,?)`)
+        .bind(id, member.id, amount, duplicate === true ? null : (transRef || null), Number.isFinite(amountInSlip) ? amountInSlip : null,
+          matchedAccount?.nameTh || matchedAccount?.nameEn || null,
+          matchedAccount?.bank?.nameTh || matchedAccount?.bank?.nameEn || null,
+          reason, String(image.name || "slip-image").slice(0,180), now, apiResult?.success === true ? now : null).run();
+    } catch (error) {
+      console.error("Could not save pending top-up:", error);
+      return json({ error: "ไม่สามารถบันทึกรายการได้ กรุณาติดต่อแอดมิน" }, 500);
+    }
+    return json({ ok: true, status: "รอตรวจสอบ", credited: false, message: "ยังไม่สามารถยืนยันสลิปอัตโนมัติได้ รายการถูกส่งให้แอดมินตรวจสอบ โดยยังไม่มีการเติมเครดิต" }, 202);
+  }
+      } catch (error) {
+      console.error("Could not save pending top-up:", error);
+      return json({ error: "ไม่สามารถบันทึกรายการได้ กรุณาติดต่อแอดมิน" }, 500);
+    }
+    return json({ ok: true, status: "รอตรวจสอบ", credited: false, message: "ยังไม่สามารถยืนยันสลิปอัตโนมัติได้ รายการถูกส่งให้แอดมินตรวจสอบ โดยยังไม่มีการเติมเครดิต" }, 202);
+  }
+
+  // แอดมินอนุมัติรายการที่ระบบไม่สามารถยืนยันอัตโนมัติได้ (เติมเครดิตได้ครั้งเดียว)
+  const adminTopupAction = path.match(/^\/api\/admin\/topups\/([a-f0-9-]+)\/(approve|reject)$/i);
+  if (adminTopupAction && method === "POST") {
+    const admin = await getSession(request, db, "admin");
+    if (!admin) return json({ error: "กรุณาเข้าสู่ระบบผู้ดูแล" }, 401);
+    const [, topupId, action] = adminTopupAction;
+    const row = await db.prepare("SELECT id,user_id,amount,status FROM topup_payments WHERE id=?").bind(topupId).first();
+    if (!row) return json({ error: "ไม่พบรายการเติมเงิน" }, 404);
+    if (row.status !== "รอตรวจสอบ") return json({ error: "รายการนี้ถูกดำเนินการแล้ว" }, 409);
+    if (action === "reject") {
+      await db.prepare("UPDATE topup_payments SET status='ปฏิเสธ', reason='แอดมินปฏิเสธรายการ' WHERE id=? AND status='รอตรวจสอบ'").bind(topupId).run();
+      return json({ ok: true, status: "ปฏิเสธ" });
+    }
+    const txId = crypto.randomUUID();
+    const now = new Date().toISOString();
+    await db.batch([
+      db.prepare("UPDATE topup_payments SET status='อนุมัติแล้ว', reason='แอดมินตรวจสอบและอนุมัติ', verified_at=? WHERE id=? AND status='รอตรวจสอบ'").bind(now, topupId),
+      db.prepare(`INSERT OR IGNORE INTO wallet_transactions (id,user_id,topup_id,amount,type,created_at)
+        SELECT ?,user_id,id,amount,'topup_manual',? FROM topup_payments WHERE id=? AND status='อนุมัติแล้ว'`).bind(txId, now, topupId),
+      db.prepare(`INSERT INTO wallet_accounts (user_id,balance,updated_at)
+        SELECT user_id,amount,? FROM wallet_transactions WHERE id=?
+        ON CONFLICT(user_id) DO UPDATE SET balance=wallet_accounts.balance+excluded.balance, updated_at=excluded.updated_at`).bind(now, txId)
+    ]);
+    return json({ ok: true, status: "อนุมัติแล้ว" });
+  }
+
   // เข้าสู่ระบบผู้ดูแล
   if (path === "/api/admin/session" && method === "POST") {
     if (!env.ADMIN_PASSWORD) {
@@ -619,6 +764,14 @@ async function api(request, env, url) {
       }
     }
 
+    const topupRows = await db.prepare(`SELECT t.id,t.amount,t.amount_in_slip,t.method,t.status,t.reason,t.file_name,t.created_at,t.verified_at,t.trans_ref,u.username,u.email
+      FROM topup_payments t LEFT JOIN users u ON u.id=t.user_id ORDER BY t.created_at DESC LIMIT 300`).all();
+    data.topups = (topupRows.results || []).map(t => ({
+      id: t.id, amount: t.amount, amountInSlip: t.amount_in_slip, method: t.method, status: t.status,
+      reason: t.reason || "", fileName: t.file_name || "", date: t.created_at,
+      verifiedAt: t.verified_at || null, transRef: t.trans_ref || null,
+      member: t.username || t.email || "สมาชิก"
+    }));
     return json({ data });
   }
 
