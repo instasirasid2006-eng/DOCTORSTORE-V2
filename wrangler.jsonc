@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "doctorstore-v2",
   "compatibility_date": "2026-12-25",
   "assets": {
