@@ -965,6 +965,24 @@ document.addEventListener("click", async e => {
     $("#adminOrders")?.classList.toggle("hidden", target !== "orders");
     $("#adminSettings")?.classList.toggle("hidden", target !== "settings");
     $("#adminHome")?.classList.toggle("hidden", target !== "home");
+    $("#adminMembers")?.classList.toggle("hidden", target !== "members");
+    const titles = { products: "สินค้า / สต็อก", orders: "คำสั่งซื้อ", topups: "คำขอเติมเครดิต", members: "สมาชิก & เครดิต", home: "ตกแต่งหน้าหลัก", settings: "ตั้งค่าร้าน / QR / โลโก้" };
+    if ($("#adminCurrentPageTitle")) $("#adminCurrentPageTitle").textContent = titles[target] || "จัดการร้าน";
+  }
+
+  // Admin shell actions: reuse the existing save handlers for each editable section.
+  const adminSaveActive = e.target.closest("#adminSaveActive");
+  if (adminSaveActive) {
+    const activeTab = document.querySelector("#adminModal [data-admin-tab].active")?.dataset.adminTab;
+    const saveByTab = { products: "#saveProduct", settings: "#saveSettingsBtn", home: "#saveHomeSettings" };
+    const saveButton = saveByTab[activeTab] ? $(saveByTab[activeTab]) : null;
+    if (saveButton) saveButton.click();
+    else toast(activeTab === "topups" || activeTab === "orders" || activeTab === "members" ? "ส่วนนี้บันทึกผ่านการดำเนินการของแต่ละรายการ" : "ไม่มีรายการที่ต้องบันทึกในหน้านี้");
+  }
+  const adminThemeToggle = e.target.closest("#adminThemeToggle");
+  if (adminThemeToggle) {
+    document.body.classList.toggle("light-theme");
+    adminThemeToggle.textContent = document.body.classList.contains("light-theme") ? "☾ ธีม" : "☼ ธีม";
   }
 
   // Admin product actions
@@ -1517,6 +1535,23 @@ $("#footerBrand")?.addEventListener("click", e => {
   }
 });
 
+async function refreshAdminDbStatus() {
+  const label = $("#adminDbStatus");
+  if (!label) return;
+  label.textContent = "สถานะฐานข้อมูล: กำลังตรวจสอบ...";
+  label.dataset.state = "checking";
+  try {
+    const response = await fetch("/api/health", { credentials: "same-origin", cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok || !result?.ok) throw new Error("D1 unavailable");
+    label.textContent = "ฐานข้อมูล D1: เชื่อมต่อแล้ว";
+    label.dataset.state = "online";
+  } catch {
+    label.textContent = "ฐานข้อมูล D1: ยังเชื่อมต่อไม่ได้";
+    label.dataset.state = "offline";
+  }
+}
+
 $("#adminLoginBtn")?.addEventListener("click", async () => {
   const pass = ($("#adminPasscode")?.value || "");
   const msg = $("#adminLoginMessage");
@@ -1532,7 +1567,7 @@ $("#adminLoginBtn")?.addEventListener("click", async () => {
     for (const key of ADMIN_PERSIST_KEYS) if (!existingKeys.includes(key)) await save(key, seed[key]);
     if (msg) msg.textContent = "";
     if ($("#adminPasscode")) $("#adminPasscode").value = "";
-    closeLayers(); renderAdminAll(); openLayer($("#adminModal"));
+    closeLayers(); renderAdminAll(); openLayer($("#adminModal")); refreshAdminDbStatus();
   } catch (err) { if (msg) msg.textContent = err.message; }
 });
 
