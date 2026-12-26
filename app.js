@@ -567,7 +567,8 @@ function renderProfile() {
       ? topups.slice().reverse().slice(0, 5).map(t => `
           <div class="topup-history-item">
             <b>${t.method === "angpao" ? "🧧 อั่งเปา " : "🏦 โอนเงิน "}${t.amount ? money(t.amount) : "รอยืนยันยอด"}</b>
-            <small>${escapeHtml(t.date)} · ${escapeHtml(t.status)}</small>
+            <small>${escapeHtml(t.date || "-")} · ${escapeHtml(t.status || "-")}</small>
+            ${t.reason ? `<small class="topup-reason">${escapeHtml(t.reason)}</small>` : ""}
           </div>
         `).join("")
       : '<p class="muted">ยังไม่มีรายการ</p>';
@@ -841,9 +842,19 @@ function renderAdminProducts() {
     : '<p class="muted">ยังไม่มีสินค้า</p>';
 }
 
-function renderAdminTopups() {
+async function renderAdminTopups() {
   const list = $("#adminTopupList");
   if (!list) return;
+  list.innerHTML = '<p class="muted">กำลังโหลดรายการเติมเงินจริง…</p>';
+  try {
+    const response = await fetch("/api/admin/topups", { credentials: "same-origin", cache: "no-store" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "โหลดรายการเติมเงินจริงไม่สำเร็จ");
+    topups = Array.isArray(data.topups) ? data.topups : [];
+  } catch (error) {
+    list.innerHTML = `<p class="muted">${escapeHtml(error.message || "โหลดรายการเติมเงินไม่สำเร็จ")}</p>`;
+    return;
+  }
   list.innerHTML = topups.length
     ? topups.slice().reverse().map(t => `
         <div class="admin-item">
