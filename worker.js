@@ -719,9 +719,16 @@ async function api(request, env, url) {
     const admin = await getSession(request, db, "admin");
     if (!admin) return json({ error: "กรุณาเข้าสู่ระบบผู้ดูแล" }, 401);
     const [, topupId, action] = adminTopupAction;
-    const row = await db.prepare("SELECT id,user_id,amount,status FROM topup_payments WHERE id=?").bind(topupId).first();
+    const row = await db.prepare("SELECT id,user_id,amount,status,reason,trans_ref FROM topup_payments WHERE id=?").bind(topupId).first();
     if (!row) return json({ error: "ไม่พบรายการเติมเงิน" }, 404);
     if (row.status !== "รอตรวจสอบ") return json({ error: "รายการนี้ถูกดำเนินการแล้ว" }, 409);
+    if (action === "approve") {
+      const failureReason = String(row.reason || "");
+      const blockedReasons = /สลิปซ้ำ|ยอดเงินไม่ตรง|ตรวจยอดเงินไม่ผ่าน|ชื่อบัญชีผู้รับไม่ตรง|ไม่พบชื่อบัญชีผู้รับ|EasySlip|เชื่อมต่อ.*ไม่สำเร็จ|หมดเวลารอ|ไม่พบเลขอ้างอิง|ผลตรวจสอบสลิปไม่ผ่าน/i;
+      if (blockedReasons.test(failureReason) || !row.trans_ref) {
+        return json({ error: `ไม่สามารถอนุมัติรายการนี้ได้: ${failureReason || "ไม่มีเลขอ้างอิงธุรกรรม"} — เพื่อป้องกันการเติมเครดิตจากสลิปที่ตรวจไม่ผ่าน` }, 409);
+      }
+    }
     if (action === "reject") {
       await db.prepare("UPDATE topup_payments SET status='ปฏิเสธ', reason='แอดมินปฏิเสธรายการ' WHERE id=? AND status='รอตรวจสอบ'").bind(topupId).run();
       return json({ ok: true, status: "ปฏิเสธ" });
