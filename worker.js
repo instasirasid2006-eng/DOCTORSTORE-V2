@@ -434,6 +434,32 @@ async function api(request, env, url) {
     );
   }
 
+
+  // Read and save the signed-in member's profile image in D1.
+  if (path === "/api/profile/avatar" && (method === "GET" || method === "PUT")) {
+    const member = await getSession(request, db, "member");
+    if (!member?.id) return json({ error: "กรุณาเข้าสู่ระบบก่อนจัดการรูปโปรไฟล์" }, 401);
+    const key = `avatar:${member.id}`;
+    if (method === "GET") {
+      const row = await db.prepare("SELECT value FROM store_data WHERE key=?").bind(key).first();
+      return json({ avatar: row?.value || "" });
+    }
+    const body = await readBody(request);
+    const avatar = String(body?.avatar || "");
+    if (!avatar) {
+      await db.prepare("DELETE FROM store_data WHERE key=?").bind(key).run();
+      return json({ ok: true, avatar: "" });
+    }
+    if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(avatar) || avatar.length > 500000) {
+      return json({ error: "รูปภาพไม่ถูกต้องหรือมีขนาดใหญ่เกินไป กรุณาเลือกรูปใหม่" }, 400);
+    }
+    const now = new Date().toISOString();
+    await db.prepare(`INSERT INTO store_data (key,value,updated_at) VALUES (?,?,?)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`)
+      .bind(key, avatar, now).run();
+    return json({ ok: true, avatar });
+  }
+
   // ดูประวัติคำสั่งซื้อ
   if (path === "/api/orders" && method === "GET") {
     const session = await getSession(
@@ -532,6 +558,53 @@ async function api(request, env, url) {
     }
     const updatedWallet = await db.prepare("SELECT balance FROM wallet_accounts WHERE user_id=?").bind(session.id).first();
     return json({ ok: true, order, balance: Number(updatedWallet?.balance || 0) }, 201);
+  }
+
+
+  // List all registered members and their D1 wallet balances.
+  if (path === "/api/admin/members" && method === "GET") {
+    const admin = await getSession(request, db, "admin");
+    if (!admin) return json({ error: "กรุณาเข้าสู่ระบบผู้ดูแล" }, 401);
+    const rows = await db.prepare(`
+      SELECT u.id,u.username,u.email,u.member_code,u.created_at,
+             COALESCE(w.balance,0) AS balance
+      FROM users u LEFT JOIN wallet_accounts w ON w.user_id=u.id
+      ORDER BY u.created_at DESC LIMIT 1000
+    `).all();
+    const members = (rows.results || []).map(row => ({
+      id: row.id, username: row.username, email: row.email,
+      memberCode: row.member_code, createdAt: row.created_at,
+      balance: Number(row.balance || 0)
+    }));
+    return json({
+      members, total: members.length,
+      totalCredits: members.reduce((sum, m) => sum + m.balance, 0)
+    });
+  }
+
+  // Atomically adjust a member wallet balance in D1.
+  if (path === "/api/admin/members/credit" && method === "POST") {
+    const admin = await getSession(request, db, "admin");
+    if (!admin) return json({ error: "กรุณาเข้าสู่ระบบผู้ดูแล" }, 401);
+    const body = await readBody(request);
+    const userId = String(body?.userId || "");
+    const delta = Number(body?.delta);
+    if (!userId || !Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 1000000) {
+      return json({ error: "ข้อมูลการปรับเครดิตไม่ถูกต้อง" }, 400);
+    }
+    const user = await db.prepare("SELECT id,username,email,member_code FROM users WHERE id=?").bind(userId).first();
+    if (!user) return json({ error: "ไม่พบสมาชิกที่เลือก" }, 404);
+    const now = new Date().toISOString();
+    await db.prepare(`INSERT INTO wallet_accounts (user_id,balance,updated_at)
+      VALUES (?,MAX(0,?),?)
+      ON CONFLICT(user_id) DO UPDATE SET balance=MAX(0,wallet_accounts.balance+?), updated_at=excluded.updated_at`)
+      .bind(userId, delta, now, delta).run();
+    const wallet = await db.prepare("SELECT balance FROM wallet_accounts WHERE user_id=?").bind(userId).first();
+    return json({
+      ok: true,
+      member: { id:user.id, username:user.username, email:user.email, memberCode:user.member_code },
+      balance: Number(wallet?.balance || 0)
+    });
   }
 
   // รายการคำสั่งซื้อทั้งหมดสำหรับแอดมิน (อ่านจาก D1 และผูกข้อมูลสมาชิก)
