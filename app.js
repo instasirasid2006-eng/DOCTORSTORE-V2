@@ -23,187 +23,6 @@ document.addEventListener("input", e => {
   }
 });
 
-/* ============================================================
-   DoctorStore Per-Member Wallet Isolation (1 Member = 1 Wallet)
-   ============================================================ */
-(function () {
-  const WALLETS_KEY = "ds_member_wallets_v1";
-
-  function getUserKey(u) {
-    if (!u) return "";
-    return String(u.id || u.email || "").toLowerCase();
-  }
-  function readWallets() {
-    try { return JSON.parse(localStorage.getItem(WALLETS_KEY) || "{}"); } catch { return {}; }
-  }
-  function writeWallets(map) {
-    localStorage.setItem(WALLETS_KEY, JSON.stringify(map));
-  }
-  function ensureWallet(u) {
-    const k = getUserKey(u);
-    if (!k) return { balance: 0, topups: [], orders: [] };
-    const map = readWallets();
-    if (!map[k]) {
-      map[k] = { balance: 0, topups: [], orders: [] };
-      writeWallets(map);
-    }
-    return map[k];
-  }
-
-  window.DSWallet = {
-    getCurrentUserKey: () => getUserKey(window.__dsMemberUser || null),
-    loadForUser(u) {
-      if (!u) {
-        return { balance: 0, topups: [], orders: [] };
-      }
-      return ensureWallet(u);
-    },
-    saveForUser(u, data) {
-      const k = getUserKey(u);
-      if (!k) return;
-      const map = readWallets();
-      map[k] = {
-        balance: Number(data?.balance || 0),
-        topups: Array.isArray(data?.topups) ? data.topups : [],
-        orders: Array.isArray(data?.orders) ? data.orders : []
-      };
-      writeWallets(map);
-    }
-  };
-})();
-
-
-/* ============================================================
-   DoctorStore Local Fallback Mode (Auto-enabled when API is absent)
-   Allows full register / login / logout / admin demo online on
-   GitHub Pages, Netlify, Vercel, or Cloudflare Pages without D1.
-   ============================================================ */
-(function () {
-  const LS_USERS = "ds_local_users_v1";
-  const LS_SESSION = "ds_local_session_v1";
-
-  function loadUsers() {
-    try { return JSON.parse(localStorage.getItem(LS_USERS) || "[]"); } catch { return []; }
-  }
-  function saveUsers(users) {
-    localStorage.setItem(LS_USERS, JSON.stringify(users));
-  }
-  function getSession() {
-    try { return JSON.parse(localStorage.getItem(LS_SESSION) || "null"); } catch { return null; }
-  }
-  function setSession(user) {
-    if (user) localStorage.setItem(LS_SESSION, JSON.stringify(user));
-    else localStorage.removeItem(LS_SESSION);
-  }
-
-  const origFetch = window.fetch.bind(window);
-  window.fetch = async function (input, init) {
-    const url = typeof input === "string" ? input : (input && input.url) || "";
-    const method = ((init && init.method) || "GET").toUpperCase();
-
-    if (url.includes("/api/auth/") || url.includes("/api/orders") || url.includes("/api/store") || url.includes("/api/admin/")) {
-      const isMemberAuthApi = url.includes("/api/auth/");
-      try {
-        const res = await origFetch(input, init);
-
-        // Member authentication must always use the Worker + D1.
-        // Do not silently replace a D1/API error with localStorage login,
-        // otherwise the user sees a misleading "wrong username/password" message.
-        if (isMemberAuthApi) return res;
-
-        if (res.status !== 404 && res.status !== 503 && res.status !== 502 && res.status !== 500) {
-          return res;
-        }
-      } catch (error) {
-        // Never authenticate members against localStorage when the D1 API is unreachable.
-        if (isMemberAuthApi) {
-          throw new Error("เชื่อมต่อระบบสมาชิกไม่สำเร็จ กรุณาตรวจสอบ Worker และ D1 แล้วลองใหม่");
-        }
-        // Network error / static host without API — fall through to localStorage handler
-      }
-
-      const jsonRes = (data, status = 200) =>
-        new Response(JSON.stringify(data), {
-          status,
-          headers: { "content-type": "application/json; charset=utf-8" }
-        });
-
-      let body = {};
-      if (init && init.body) {
-        try { body = JSON.parse(init.body); } catch {}
-      }
-
-      if (url.includes("/api/auth/me")) {
-        return jsonRes({ user: getSession() });
-      }
-      function generateUniqueDtsCode(users) {
-        const used = new Set(users.map(u => u.memberCode).filter(Boolean));
-        let code = "";
-        do {
-          const num = String(Math.floor(100000 + Math.random() * 900000));
-          code = `${num}_DTS`;
-        } while (used.has(code));
-        return code;
-      }
-      if (url.includes("/api/auth/register") && method === "POST") {
-        const email = String(body.email || "").trim().toLowerCase();
-        const username = String(body.username || "").trim() || email.split("@")[0];
-        const password = String(body.password || "");
-        if (!username || username.length > 30) return jsonRes({ error: "ชื่อผู้ใช้ต้องมี 1-30 ตัวอักษร" }, 400);
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return jsonRes({ error: "กรุณากรอกอีเมลให้ถูกต้อง" }, 400);
-        if (password.length < 6) return jsonRes({ error: "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร" }, 400);
-        const users = loadUsers();
-        if (users.some(u => u.email === email)) return jsonRes({ error: "อีเมลนี้มีบัญชีแล้ว กรุณาเข้าสู่ระบบ" }, 409);
-        const memberCode = generateUniqueDtsCode(users);
-        const user = { id: "u_" + Date.now(), email, username, memberCode, password };
-        users.push(user);
-        saveUsers(users);
-        const pub = { id: user.id, email: user.email, username: user.username, memberCode: user.memberCode };
-        setSession(pub);
-        return jsonRes({ user: pub }, 201);
-      }
-      if (url.includes("/api/auth/login") && method === "POST") {
-        const identifier = String(body.email || body.identifier || body.username || "").trim().toLowerCase();
-        const password = String(body.password || "");
-        const users = loadUsers();
-        const user = users.find(u =>
-          (String(u.email || "").toLowerCase() === identifier || String(u.username || "").toLowerCase() === identifier)
-          && u.password === password
-        );
-        if (!user) return jsonRes({ error: "ชื่อผู้ใช้/อีเมล หรือรหัสผ่านไม่ถูกต้อง" }, 401);
-        let changed = false;
-        if (!user.username) { user.username = String(user.email || "user").split("@")[0]; changed = true; }
-        if (!user.memberCode) { user.memberCode = generateUniqueDtsCode(users); changed = true; }
-        if (changed) saveUsers(users);
-        const pub = { id: user.id, email: user.email, username: user.username, memberCode: user.memberCode };
-        setSession(pub);
-        return jsonRes({ user: pub }, 200);
-      }
-      if (url.includes("/api/auth/logout") && method === "POST") {
-        setSession(null);
-        return jsonRes({ ok: true });
-      }
-      if (url.includes("/api/orders")) {
-        const user = getSession();
-        if (!user) return jsonRes({ error: "กรุณาเข้าสู่ระบบก่อนดูประวัติการสั่งซื้อ" }, 401);
-        return jsonRes({ orders: [] });
-      }
-      if (url.includes("/api/store")) {
-        return jsonRes({ data: {} });
-      }
-      if (url.includes("/api/admin/session")) {
-        if (method === "POST") return jsonRes({ ok: true });
-        if (method === "DELETE") return jsonRes({ ok: true });
-        return jsonRes({ authenticated: true });
-      }
-      if (url.includes("/api/admin/data")) {
-        return jsonRes({ data: {}, ok: true });
-      }
-    }
-    return origFetch(input, init);
-  };
-})();
-
 const defaultProducts = [
   { id: 1, name: "ไอดีเริ่มต้น พร้อมเล่น", category: "starter", price: 199, emoji: "🎮", badge: "เริ่มต้น", stock: 2, image: "", level: "", bind: "", highlights: "", description: "เหมาะสำหรับผู้เล่นที่อยากเริ่มต้นใหม่ ตรวจสอบรายละเอียดก่อนสั่งซื้อ" },
   { id: 2, name: "ไอดีสายสะสม", category: "premium", price: 350, emoji: "🏆", badge: "ยอดนิยม", stock: 1, image: "", level: "", bind: "", highlights: "", description: "ไอดีสำหรับสายสะสม โปรดตรวจสอบรายการที่ได้รับก่อนซื้อ" },
@@ -243,7 +62,7 @@ const load = (k, f) => {
     return f;
   }
 };
-// ย้ายรูป Data URL ไปเก็บเป็นไฟล์บน Cloudflare R2 ก่อนบันทึกข้อมูลลง D1
+// ย้ายรูป Data URL ไปเก็บใน Supabase Storage ผ่าน Worker ก่อนบันทึกข้อมูลลง D1
 async function uploadImageDataUrl(dataUrl) {
   const blob = await fetch(dataUrl).then(response => response.blob());
   if (!blob.type || !blob.type.startsWith("image/")) throw new Error("ไฟล์ที่เลือกไม่ใช่รูปภาพ");
@@ -254,22 +73,27 @@ async function uploadImageDataUrl(dataUrl) {
     method: "POST", credentials: "same-origin", body: form
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "อัปโหลดรูปภาพไปยัง Cloudflare R2 ไม่สำเร็จ");
+  if (!response.ok) throw new Error(data.error || "อัปโหลดรูปภาพไปยัง Supabase Storage ไม่สำเร็จ");
   return data.url;
 }
 
-async function moveDataImagesToR2(value) {
-  if (typeof value === "string" && value.startsWith("data:image/")) {
-    return await uploadImageDataUrl(value);
+async function moveDataImagesToSupabase(value) {
+  if (typeof value === "string") {
+    if (value.startsWith("data:image/")) return await uploadImageDataUrl(value);
+    // Do not silently save dead R2 paths after the R2 binding is removed.
+    if (value.startsWith("/media/") || /^https?:\/\/[^/]+\/media\//i.test(value)) {
+      throw new Error("พบรูปภาพเดิมที่ยังอ้างอิง R2 (/media/). กรุณาตรวจสอบและย้ายรูปเดิมไป Supabase ก่อนบันทึกหรือ Deploy");
+    }
+    return value;
   }
   if (Array.isArray(value)) {
     const result = [];
-    for (const item of value) result.push(await moveDataImagesToR2(item));
+    for (const item of value) result.push(await moveDataImagesToSupabase(item));
     return result;
   }
   if (value && typeof value === "object") {
     const result = {};
-    for (const [key, item] of Object.entries(value)) result[key] = await moveDataImagesToR2(item);
+    for (const [key, item] of Object.entries(value)) result[key] = await moveDataImagesToSupabase(item);
     return result;
   }
   return value;
@@ -279,7 +103,7 @@ const save = async (k, v) => {
   try {
     let value = v;
     if (adminAuthenticated && ADMIN_PERSIST_KEYS.has(k) && (k === "products" || k === "settings")) {
-      value = await moveDataImagesToR2(v);
+      value = await moveDataImagesToSupabase(v);
       if (k === "products") products = value;
       if (k === "settings") settings = { ...defaultSettings, ...value };
     }
@@ -292,7 +116,9 @@ const save = async (k, v) => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "บันทึกฐานข้อมูลไม่สำเร็จ");
     }
-    try { localStorage.setItem("ds_" + k, JSON.stringify(value)); } catch { /* D1 remains the primary store */ }
+    if (!new Set(["balance", "topups", "orders"]).has(k)) {
+      try { localStorage.setItem("ds_" + k, JSON.stringify(value)); } catch { /* optional storefront cache only */ }
+    }
     return true;
   } catch (error) {
     toast("บันทึกไม่สำเร็จ: " + error.message);
@@ -333,9 +159,9 @@ let settings = { ...defaultSettings, ...load("settings", defaultSettings) };
 let cart = [];
 let activeCategory = "all";
 let toastTimer = null;
-let balance = load("balance", 0);
-let topups = load("topups", []);
-let orders = load("orders", []);
+let balance = 0;
+let topups = [];
+let orders = [];
 let editingProductId = null;
 let pendingAdminImageData = "";
 let pendingQrImageData = "";
@@ -1731,11 +1557,8 @@ $("#adminLoginBtn")?.addEventListener("click", async () => {
     const r = await fetch("/api/admin/session", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: pass }) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || "เข้าสู่ระบบไม่สำเร็จ");
-    const existingKeys = await hydrateAdminStore();
+    await hydrateAdminStore();
     adminAuthenticated = true;
-    // ย้ายข้อมูลเดิมจาก localStorage เข้า D1 ครั้งแรก เฉพาะ key ที่ยังไม่มีในฐานข้อมูล
-    const seed = { products, settings, topups, orders, balance };
-    for (const key of ADMIN_PERSIST_KEYS) if (!existingKeys.includes(key)) await save(key, seed[key]);
     if (msg) msg.textContent = "";
     if ($("#adminPasscode")) $("#adminPasscode").value = "";
     closeLayers(); renderAdminAll(); openLayer($("#adminModal")); refreshAdminDbStatus();
@@ -1910,7 +1733,7 @@ document.querySelectorAll("[data-account-tab]").forEach(btn => btn.addEventListe
   if (tab !== "password") renderAccountPage();
 }));
 $("#accountPageTopup")?.addEventListener("click", e => { e.preventDefault(); openTopupFromNav(); });
-$("#changePasswordForm")?.addEventListener("submit", e => {
+$("#changePasswordForm")?.addEventListener("submit", async e => {
   e.preventDefault();
   const msg = $("#changePasswordMessage");
   const current = $("#currentAccountPassword")?.value || "";
@@ -1919,13 +1742,15 @@ $("#changePasswordForm")?.addEventListener("submit", e => {
   if (next.length < 6) { msg.textContent = "รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร"; return; }
   if (next !== confirmNext) { msg.textContent = "รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน"; return; }
   try {
-    const users = JSON.parse(localStorage.getItem("ds_local_users_v1") || "[]");
-    const user = users.find(u => String(u.email || "").toLowerCase() === String(memberUser?.email || "").toLowerCase());
-    if (!user) { msg.textContent = "บัญชีนี้ไม่รองรับการเปลี่ยนรหัสผ่านในโหมดนี้ กรุณาติดต่อร้านค้า"; return; }
-    if (user.password !== current) { msg.textContent = "รหัสผ่านปัจจุบันไม่ถูกต้อง"; return; }
-    user.password = next; localStorage.setItem("ds_local_users_v1", JSON.stringify(users));
-    msg.textContent = "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว"; e.target.reset();
-  } catch { msg.textContent = "ไม่สามารถบันทึกรหัสผ่านได้ กรุณาติดต่อร้านค้า"; }
+    await memberApi("auth/password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword: current, newPassword: next })
+    });
+    msg.textContent = "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว";
+    e.target.reset();
+  } catch (error) {
+    msg.textContent = error.message || "ไม่สามารถเปลี่ยนรหัสผ่านได้ กรุณาลองใหม่";
+  }
 });
 
 // Order history is a dedicated view; keep its personal data off all other pages.

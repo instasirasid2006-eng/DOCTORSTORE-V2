@@ -7,8 +7,7 @@
     "directory": ".",
     "binding": "ASSETS",
     "run_worker_first": [
-      "/api/*",
-      "/media/*"
+      "/api/*"
     ]
   },
   "d1_databases": [
@@ -16,12 +15,6 @@
       "binding": "DB",
       "database_name": "doctorstore-db",
       "database_id": "1ba22374-cd86-4b7b-b44c-08526e821816"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "IMAGES",
-      "bucket_name": "doctorstore-images"
     }
   ]
 }

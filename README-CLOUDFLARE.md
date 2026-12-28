@@ -1,25 +1,33 @@
-# DoctorStore — Cloudflare Workers Static Assets
+# DoctorStore — Cloudflare Workers + D1 + Supabase Storage
 
-## GitHub + Cloudflare Workers Builds
-- Repository root must contain `wrangler.jsonc` and the `public/` directory.
-- Website files (`index.html`, `styles.css`, `app.js`, and `assets/`) are inside `public/`.
-- Configure the Cloudflare Workers Build deploy command as `npx wrangler deploy`.
-- No framework build command is required for this static site.
+## Cloudflare deployment configuration
 
-The Wrangler config uses Worker name `doctor-store`. If your existing Worker has a different name, change the `name` value in `wrangler.jsonc` to that exact existing Worker name before deploying.
+- Repository root contains `index.html`, `styles.css`, `app.js`, `worker.js`, and `wrangler.jsonc`.
+- Worker entry point: `worker.js`.
+- Static Assets directory: `.` (repository root).
+- Build command: leave empty (no framework build step).
+- Deploy command: `npx wrangler deploy`.
+- D1 binding: `DB` → existing database `doctorstore-db`. Do not recreate or delete this database.
+- `wrangler.jsonc` must be the configuration used by the deployment. This project is a Worker with Static Assets, not a static-only Pages deployment.
 
+## Supabase Storage
 
-## Cloudflare R2 สำหรับรูปสินค้า (ต้องตั้งค่าครั้งเดียว)
+Create/use a **public** Storage bucket named `doctorstore-images`. Set these as Cloudflare Worker Secrets (not plain text in source files):
 
-เวอร์ชันนี้เก็บไฟล์รูปภาพใน R2 แทนการฝัง Base64 ลง D1 เพื่อป้องกันข้อมูลเกินขนาดที่ฐานข้อมูลรองรับ
+- `SUPABASE_URL` — Supabase Project URL, for example `https://YOUR-PROJECT-REF.supabase.co`.
+- `SUPABASE_SERVICE_ROLE_KEY` — service role secret from Supabase API keys.
 
-1. เปิด Cloudflare Dashboard → R2 Object Storage แล้วสร้าง bucket ชื่อ `doctorstore-images` หรือใช้คำสั่ง `npx wrangler r2 bucket create doctorstore-images`
-2. ตรวจสอบว่า `wrangler.jsonc` มี binding `IMAGES` ชี้ไปยัง bucket `doctorstore-images` (มีเตรียมไว้แล้วในชุดนี้)
-3. Deploy Worker ด้วย `npx wrangler deploy`
-4. เข้าสู่ระบบผู้ดูแล แล้วแก้ไข/บันทึกสินค้าที่มีรูป Data URL เดิมหนึ่งครั้ง ระบบจะย้ายรูปไป R2 และบันทึก URL กลับลง D1 ให้อัตโนมัติ
+The service role key is read only by `worker.js`. Never place it in `app.js`, `index.html`, or any public repository file. The browser uploads images to `/api/admin/images`; the Worker checks the admin session and sends the file to Supabase Storage. Public image URLs are saved in the existing D1 `store_data` values.
 
-อัปโหลดรูป JPG, PNG, WEBP, GIF หรือ AVIF ได้ ขนาดไม่เกิน 10 MB ต่อรูป การอัปโหลดต้องใช้สิทธิ์ผู้ดูแลที่เข้าสู่ระบบแล้ว
+Supported image formats: JPG, PNG, WEBP, GIF, AVIF. Maximum file size: 10 MB.
 
-## แก้ไขปุ่มออกจากระบบ
+## Existing data safety
 
-ปุ่มออกจากระบบในเมนูโปรไฟล์และเมนูมือถือจะเรียกฟังก์ชันออกจากระบบโดยตรง แทนการเรียก element `memberLogout` ที่ไม่มีอยู่ในหน้าเว็บ และจะแสดงข้อความผิดพลาดหาก Worker ปฏิเสธคำขอออกจากระบบ
+- The existing D1 database and tables are retained. No schema migration is required for the image provider change.
+- Member login, sessions, orders, wallet balances, and top-up records continue to use D1.
+- Member logout deletes only the matching session row and clears the session cookie.
+- Image records still containing legacy `/media/...` R2 URLs are deliberately rejected during save instead of silently being written as broken links. Check the existing D1 image references and migrate any such objects before deploying the R2-free version.
+
+## Health check
+
+After deployment, open `/api/health`. A successful response should include `ok: true` and `database: "doctorstore-db"`. Test member login/logout, admin login, wallet, orders, and image upload before normal use.

@@ -1,13 +1,8 @@
-# DoctorStore — เวอร์ชันพร้อมขึ้นออนไลน์ทันที (Clean Static Build)
+# DoctorStore — Cloudflare Worker + D1 + Supabase Storage
 
-ชุดนี้ตัดความยุ่งยากฝั่ง Cloudflare Functions / D1 ออกให้ใช้งานได้ทันทีบน **GitHub Pages, Cloudflare Pages, Netlify หรือ Vercel** โดยไม่ขึ้น error 404/500/503
+เวอร์ชันนี้ใช้ Cloudflare Worker เป็น API และ Static Assets สำหรับหน้าเว็บ โดยคงฐานข้อมูลสมาชิก สินค้า คำสั่งซื้อ และกระเป๋าเงินไว้ใน Cloudflare D1 เดิม ส่วนรูปภาพร้านค้าอัปโหลดไปยัง Supabase Storage ผ่าน Worker เท่านั้น
 
-## วิธีเอาขึ้นออนไลน์ (ง่ายสุด ไม่ต้องตั้งค่าฐานข้อมูล)
-1. แตกไฟล์ ZIP นี้
-2. อัปโหลดไฟล์ `index.html`, `styles.css`, `app.js` ไปวางไว้ชั้นนอกสุดของ GitHub Repo (หรือลากลง Netlify Drop / Cloudflare Pages Direct Upload)
-3. เปิดเว็บใช้งานได้ทันที — ปุ่ม **เข้าสู่ระบบ / สมัครสมาชิก** และเมนูโปรไฟล์จะทำงานได้ครบผ่าน `localStorage`
-
-> หมายเหตุ: เวอร์ชันนี้เหมาะสำหรับเปิดหน้าร้านและทดสอบระบบทันที หากภายหลังต้องการให้สมาชิก/คำสั่งซื้อแชร์ข้อมูลข้ามเครื่องได้จริง สามารถต่อยอดไปเชื่อมกับ Supabase หรือ Cloudflare D1 ได้เลย
+ดูขั้นตอนตั้งค่าและ Deploy ที่ `README-CLOUDFLARE.md` ห้ามนำ Service Role Key ไปไว้ในไฟล์หน้าเว็บหรือ commit ลง GitHub
 
 
 ## อัปเดต v2

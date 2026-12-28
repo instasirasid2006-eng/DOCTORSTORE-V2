@@ -408,6 +408,24 @@ async function api(request, env, url) {
     );
   }
 
+  // เปลี่ยนรหัสผ่านสมาชิกผ่าน D1 เท่านั้น
+  if (path === "/api/auth/password" && method === "POST") {
+    const member = await getSession(request, db, "member");
+    if (!member?.id) return json({ error: "กรุณาเข้าสู่ระบบสมาชิก" }, 401);
+    const body = await readBody(request);
+    const currentPassword = String(body?.currentPassword || "");
+    const newPassword = String(body?.newPassword || "");
+    if (newPassword.length < 6) return json({ error: "รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร" }, 400);
+    const row = await db.prepare("SELECT password_hash, password_salt FROM users WHERE id=?").bind(member.id).first();
+    if (!row) return json({ error: "ไม่พบบัญชีสมาชิก" }, 404);
+    const current = await passwordHash(currentPassword, row.password_salt);
+    if (current.hash !== row.password_hash) return json({ error: "รหัสผ่านปัจจุบันไม่ถูกต้อง" }, 401);
+    const next = await passwordHash(newPassword);
+    await db.prepare("UPDATE users SET password_hash=?, password_salt=? WHERE id=?")
+      .bind(next.hash, next.salt, member.id).run();
+    return json({ ok: true });
+  }
+
   // ตรวจสอบสถานะสมาชิก
   if (path === "/api/auth/me" && method === "GET") {
     const session = await getSession(
@@ -977,35 +995,54 @@ async function api(request, env, url) {
     return json({ data });
   }
 
-  // อัปโหลดรูปภาพไปยัง Cloudflare R2 เฉพาะผู้ดูแลที่เข้าสู่ระบบแล้ว
+  // อัปโหลดรูปภาพไปยัง Supabase Storage เฉพาะผู้ดูแลที่เข้าสู่ระบบแล้ว
   if (path === "/api/admin/images" && method === "POST") {
     const session = await getSession(request, db, "admin");
     if (!session) return json({ error: "กรุณาเข้าสู่ระบบผู้ดูแล" }, 401);
-    if (!env.IMAGES) return json({ error: "ยังไม่ได้ตั้งค่า R2 binding ชื่อ IMAGES" }, 503);
+
+    const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+    const serviceRoleKey = String(env.SUPABASE_SERVICE_ROLE_KEY || "");
+    if (!supabaseUrl || !serviceRoleKey) {
+      return json({ error: "ยังไม่ได้ตั้งค่า SUPABASE_URL และ SUPABASE_SERVICE_ROLE_KEY ใน Worker Secrets" }, 503);
+    }
+    let parsedSupabaseUrl;
+    try { parsedSupabaseUrl = new URL(supabaseUrl); } catch {
+      return json({ error: "SUPABASE_URL ไม่ถูกต้อง" }, 503);
+    }
+    if (parsedSupabaseUrl.protocol !== "https:") {
+      return json({ error: "SUPABASE_URL ต้องเป็น HTTPS" }, 503);
+    }
 
     const form = await request.formData();
     const file = form.get("file");
-    if (!file || typeof file.arrayBuffer !== "function") {
-      return json({ error: "ไม่พบไฟล์รูปภาพ" }, 400);
-    }
+    if (!file || typeof file.arrayBuffer !== "function") return json({ error: "ไม่พบไฟล์รูปภาพ" }, 400);
+    const contentType = String(file.type || "").toLowerCase();
     const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]);
-    if (!allowedTypes.has(String(file.type || "").toLowerCase())) {
-      return json({ error: "รองรับไฟล์ JPG, PNG, WEBP, GIF และ AVIF เท่านั้น" }, 415);
-    }
-    if (file.size <= 0 || file.size > 10 * 1024 * 1024) {
-      return json({ error: "รูปภาพต้องมีขนาดมากกว่า 0 และไม่เกิน 10 MB" }, 413);
-    }
+    if (!allowedTypes.has(contentType)) return json({ error: "รองรับไฟล์ JPG, PNG, WEBP, GIF และ AVIF เท่านั้น" }, 415);
+    if (file.size <= 0 || file.size > 10 * 1024 * 1024) return json({ error: "รูปภาพต้องมีขนาดมากกว่า 0 และไม่เกิน 10 MB" }, 413);
 
-    const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" })[file.type];
-    const key = `products/${crypto.randomUUID()}.${extension}`;
-    await env.IMAGES.put(key, await file.arrayBuffer(), {
-      httpMetadata: {
-        contentType: file.type,
-        cacheControl: "public, max-age=31536000, immutable"
+    const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" })[contentType];
+    const key = `store/${crypto.randomUUID()}.${extension}`;
+    const bucket = "doctorstore-images";
+    const uploadUrl = `${supabaseUrl}/storage/v1/object/${bucket}/${key}`;
+    const uploadResponse = await fetch(uploadUrl, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${serviceRoleKey}`,
+        "apikey": serviceRoleKey,
+        "Content-Type": contentType,
+        "Cache-Control": "max-age=31536000",
+        "x-upsert": "false"
       },
-      customMetadata: { uploadedBy: String(session.id || "admin") }
+      body: await file.arrayBuffer()
     });
-    return json({ ok: true, key, url: `/media/${key}` });
+    if (!uploadResponse.ok) {
+      const detail = await uploadResponse.text().catch(() => "");
+      console.error("Supabase Storage upload failed", uploadResponse.status, detail.slice(0, 500));
+      return json({ error: "Supabase Storage อัปโหลดไม่สำเร็จ กรุณาตรวจสอบ Bucket และ Worker Secrets" }, 502);
+    }
+    const publicUrl = `${supabaseUrl}/storage/v1/object/public/${bucket}/${key}`;
+    return json({ ok: true, key, url: publicUrl });
   }
 
   // บันทึกข้อมูลหลังบ้าน
@@ -1071,22 +1108,6 @@ async function api(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-
-    if (url.pathname.startsWith("/media/") && request.method === "GET") {
-      if (!env.IMAGES) return new Response("Image storage is not configured", { status: 503 });
-      let key;
-      try { key = decodeURIComponent(url.pathname.slice("/media/".length)); }
-      catch { return new Response("Not found", { status: 404 }); }
-      if (!key || key.includes("..") || key.startsWith("/")) return new Response("Not found", { status: 404 });
-      const object = await env.IMAGES.get(key);
-      if (!object) return new Response("Not found", { status: 404 });
-      const headers = new Headers();
-      object.writeHttpMetadata(headers);
-      headers.set("etag", object.httpEtag);
-      headers.set("cache-control", "public, max-age=31536000, immutable");
-      headers.set("x-content-type-options", "nosniff");
-      return new Response(object.body, { headers });
-    }
 
     if (url.pathname.startsWith("/api/")) {
       try {
