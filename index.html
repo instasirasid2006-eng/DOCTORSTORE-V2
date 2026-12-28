@@ -440,6 +440,48 @@
     </div>
   </footer>
 
+  <div id="overlay" class="overlay" aria-hidden="true"></div>
+  <section class="modal feature-modal member-modal" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="memberModalTitle">
+    <div class="modal-head">
+      <div><small>DOCTORSTORE ACCOUNT</small><h2 id="memberModalTitle">บัญชีสมาชิก</h2></div>
+      <button class="close-btn" type="button" data-close aria-label="ปิด">×</button>
+    </div>
+    <div class="feature-body member-panel">
+      <div id="memberSignedOut">
+        <div class="avatar">👤</div>
+        <h3>เข้าสู่ระบบสมาชิก</h3>
+        <p class="muted">เข้าสู่ระบบเพื่อสั่งซื้อและจัดการเครดิตของคุณ</p>
+        <div id="memberNameWrap" class="hidden">
+          <label class="field-label" for="memberUsername">ชื่อผู้ใช้
+            <input id="memberUsername" type="text" autocomplete="username" maxlength="30" placeholder="ชื่อผู้ใช้ภาษาอังกฤษ">
+          </label>
+        </div>
+        <label class="field-label" for="memberEmail"><span id="memberEmailLabel">ชื่อผู้ใช้ หรือ อีเมล</span>
+          <input id="memberEmail" type="text" autocomplete="username" placeholder="กรอกชื่อผู้ใช้ หรือ name@example.com">
+        </label>
+        <label class="field-label" for="memberPassword">รหัสผ่าน
+          <input id="memberPassword" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่าน">
+        </label>
+        <div id="memberConfirmWrap" class="hidden">
+          <label class="field-label" for="memberPasswordConfirm">ยืนยันรหัสผ่าน
+            <input id="memberPasswordConfirm" type="password" autocomplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง">
+          </label>
+        </div>
+        <button class="btn btn-primary full" id="memberSubmit" type="button">เข้าสู่ระบบ</button>
+        <p id="memberAuthMessage" class="inline-message" role="status" aria-live="polite"></p>
+        <button class="btn btn-ghost full" id="memberModeToggle" type="button">ยังไม่มีบัญชี? สมัครสมาชิก</button>
+      </div>
+      <div id="memberSignedIn" class="hidden">
+        <div class="avatar">👤</div>
+        <h3 id="memberDisplayName">สมาชิก</h3>
+        <p id="memberDisplayEmail" class="muted"></p>
+        <p id="memberCodeBadge" class="credit-big"></p>
+        <button class="btn btn-primary full" id="memberOrdersButton" type="button">ประวัติการสั่งซื้อ</button>
+        <button class="btn btn-ghost full" id="memberLogout" type="button">ออกจากระบบ</button>
+      </div>
+    </div>
+  </section>
+
   <div class="toast" id="toast" role="status"></div>
   <script src="/app.js"></script>
 </body>
