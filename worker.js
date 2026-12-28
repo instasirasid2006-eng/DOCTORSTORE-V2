@@ -397,8 +397,13 @@ async function api(request, env, url) {
       const prizes = await db.prepare("SELECT * FROM lucky_box_prizes WHERE box_id=? ORDER BY sort_order,id").bind(box.id).all();
       result.push({ ...box, prizes: prizes.results || [] });
     }
-    const draws = await db.prepare("SELECT d.*,u.username,u.member_code FROM lucky_box_draws d JOIN users u ON u.id=d.user_id ORDER BY d.created_at DESC LIMIT 300").all();
-    return json({ boxes: result, draws: draws.results || [] });
+    const url = new URL(request.url);
+    const page = Math.max(1, Math.floor(Number(url.searchParams.get("page") || 1)));
+    const limit = Math.min(30, Math.max(1, Math.floor(Number(url.searchParams.get("limit") || 30))));
+    const countRow = await db.prepare("SELECT COUNT(*) AS total FROM lucky_box_draws").first();
+    const total = Number(countRow?.total || 0), offset = (page - 1) * limit;
+    const draws = await db.prepare("SELECT d.*,u.username,u.member_code FROM lucky_box_draws d JOIN users u ON u.id=d.user_id ORDER BY d.created_at DESC LIMIT ? OFFSET ?").bind(limit, offset).all();
+    return json({ boxes: result, draws: draws.results || [], pagination: { page, limit, count: total, totalPages: Math.max(1, Math.ceil(total / limit)) } });
   }
   const luckyBoxDelete = path.match(/^\/api\/admin\/lucky-box\/([A-Za-z0-9_-]+)$/);
   if (luckyBoxDelete && method === "DELETE") {
@@ -737,7 +742,7 @@ async function api(request, env, url) {
       })
       .filter(Boolean);
 
-    return json({ orders });
+    return json({ orders, pagination: { page, limit, count: total, totalPages: Math.max(1, Math.ceil(total / limit)) } });
   }
 
   // บันทึกคำสั่งซื้อและตัดเครดิตจาก D1
@@ -860,12 +865,17 @@ async function api(request, env, url) {
   if (path === "/api/admin/orders" && method === "GET") {
     const admin = await getSession(request, db, "admin");
     if (!admin) return json({ error: "กรุณาเข้าสู่ระบบผู้ดูแล" }, 401);
+    const url = new URL(request.url);
+    const page = Math.max(1, Math.floor(Number(url.searchParams.get("page") || 1)));
+    const limit = Math.min(30, Math.max(1, Math.floor(Number(url.searchParams.get("limit") || 30))));
+    const totalRow = await db.prepare("SELECT COUNT(*) AS total FROM orders").first();
+    const total = Number(totalRow?.total || 0), offset = (page - 1) * limit;
     const rows = await db.prepare(`
       SELECT o.id AS db_id, o.user_id, o.total, o.status, o.order_json, o.created_at,
              u.username, u.email, u.member_code
       FROM orders o LEFT JOIN users u ON u.id=o.user_id
-      ORDER BY o.created_at DESC LIMIT 300
-    `).all();
+      ORDER BY o.created_at DESC LIMIT ? OFFSET ?
+    `).bind(limit, offset).all();
     const orders = (rows.results || []).map(row => {
       let order = {};
       try { order = JSON.parse(row.order_json || "{}"); } catch {}
@@ -1074,13 +1084,18 @@ async function api(request, env, url) {
   if (path === "/api/admin/topups" && method === "GET") {
     const admin = await getSession(request, db, "admin");
     if (!admin) return json({ error: "กรุณาเข้าสู่ระบบผู้ดูแล" }, 401);
+    const url = new URL(request.url);
+    const page = Math.max(1, Math.floor(Number(url.searchParams.get("page") || 1)));
+    const limit = Math.min(30, Math.max(1, Math.floor(Number(url.searchParams.get("limit") || 30))));
+    const totalRow = await db.prepare("SELECT COUNT(*) AS total FROM topup_payments").first();
+    const total = Number(totalRow?.total || 0), offset = (page - 1) * limit;
     const rows = await db.prepare(`
       SELECT t.id,t.user_id,t.amount,t.amount_in_slip,t.method,t.status,t.trans_ref,
              t.receiver_name,t.receiver_bank,t.reason,t.file_name,t.created_at,t.verified_at,
              u.email,u.username
       FROM topup_payments t LEFT JOIN users u ON u.id=t.user_id
-      ORDER BY t.created_at DESC LIMIT 200
-    `).all();
+      ORDER BY t.created_at DESC LIMIT ? OFFSET ?
+    `).bind(limit, offset).all();
     const topups = (rows.results || []).map(t => ({
       id:t.id, userId:t.user_id, member:t.username || t.email || t.user_id,
       amount:Number(t.amount || 0), amountInSlip:t.amount_in_slip == null ? null : Number(t.amount_in_slip),
@@ -1089,7 +1104,7 @@ async function api(request, env, url) {
       reason:t.reason || "", fileName:t.file_name || "", date:t.created_at,
       verifiedAt:t.verified_at || null
     }));
-    return json({ topups });
+    return json({ topups, pagination: { page, limit, count: total, totalPages: Math.max(1, Math.ceil(total / limit)) } });
   }
 
   // แอดมินอนุมัติรายการที่ระบบไม่สามารถยืนยันอัตโนมัติได้ (เติมเครดิตได้ครั้งเดียว)

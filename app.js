@@ -52,6 +52,8 @@ const defaultSettings = {
 };
 
 let adminAuthenticated = false;
+let adminTopupPage = 1, adminOrderPage = 1, adminLuckyDrawPage = 1;
+const ADMIN_HISTORY_PAGE_SIZE = 30;
 const ADMIN_PERSIST_KEYS = new Set(["products", "settings", "topups", "orders", "balance"]);
 const $ = s => document.querySelector(s);
 const money = n => "฿" + Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -215,7 +217,7 @@ function renderLuckyBoxCard() {
   const b = luckyBoxPublic;
   const cartIcon = luckyCartGraphic();
   return `<article class="product-card lucky-box-card">
-    <button class="product-visual" data-lucky-detail="1"><span class="product-badge">LUCKY BOX</span><span class="product-stock">${b.isActive ? "● พร้อมเล่น" : "● ปิดกล่อง"} · ${b.remainingPrizes} รางวัลคงเหลือ</span>${b.imageUrl ? `<img class="lucky-box-card-image" src="${escapeHtml(b.imageUrl)}" alt="${escapeHtml(b.name)}" loading="lazy">` : `<span class="product-placeholder lucky-cart-placeholder">${cartIcon}</span>`}</button>
+    <button class="product-visual" data-lucky-detail="1"><span class="product-badge">LUCKY BOX</span><span class="product-stock">${b.isActive ? "● พร้อมเล่น" : "● ปิดกล่อง"} · ${b.remainingPrizes} รางวัลคงเหลือ</span><span class="product-placeholder lucky-cart-placeholder">${b.image_url ? `<img src="${escapeHtml(b.image_url)}" alt="${escapeHtml(b.name)}">` : cartIcon}</span></button>
     <div class="product-info"><div class="product-meta"><span>DOCTORSTORE</span><span>กล่องสุ่ม</span></div><h3>${escapeHtml(b.name)}</h3><p>${escapeHtml(b.description || "กล่องสุ่มลุ้นรับรางวัลจาก DoctorStore")}</p><div class="product-bottom"><div class="price">${money(b.price)} <small>/ ครั้ง</small></div><button class="add-btn" data-lucky-detail="1" ${!b.isActive || b.remainingPrizes<=0 || b.roundsRemaining<=0 ? "disabled" : ""}>ดูสินค้า ${cartIcon}</button></div></div>
   </article>`;
 }
@@ -228,8 +230,9 @@ function showLuckyBoxDetail() {
   if (!page || !content) return;
   document.body.classList.add("product-page-active");
   $("#productPageCrumb").textContent = b.name;
+  const prizes = (b.prizes || []).filter(p => Number(p.remaining_quantity) > 0).map(p => `<div class="product-order-row lb-public-prize"><span>${escapeHtml(p.name)} (${escapeHtml(p.prize_type)})</span><b>${Number(p.remaining_quantity)} / ${Number(p.total_quantity)}</b></div>`).join("");
   const canDraw = !!b.isActive && b.remainingPrizes > 0 && b.roundsRemaining > 0;
-  content.innerHTML = `<div class="product-page-visual">${b.imageUrl ? `<img class="lucky-box-detail-image" src="${escapeHtml(b.imageUrl)}" alt="${escapeHtml(b.name)}">` : `<div class="product-placeholder lucky-cart-placeholder">${luckyCartGraphic()}</div>`}</div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / LUCKY BOX</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือรวม</span><b>${b.remainingPrizes} ชิ้น</b></div></div><div class="product-order-summary lucky-quantity-panel"><h3>เลือกจำนวนครั้งที่ต้องการสุ่ม</h3><div class="lucky-quantity-control"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="-1" aria-label="ลดจำนวน">−</button><input id="luckyDrawQuantity" type="number" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="จำนวนครั้งที่สุ่ม"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="1" aria-label="เพิ่มจำนวน">+</button></div><label class="lucky-quantity-total" for="luckyDrawQuantity">ยอดรวม <strong id="luckyDrawTotal">${money(b.price)}</strong></label><small class="muted">เลือกได้ 1–100 ครั้งต่อคำขอ ระบบจะคิดเครดิตตามจำนวนครั้งที่เลือก</small></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!canDraw ? "disabled" : ""}>สุ่ม Lucky Box (${money(b.price)})</button></section>`;
+  content.innerHTML = `<div class="product-page-visual"><div class="product-placeholder lucky-cart-placeholder">${b.image_url ? `<img src="${escapeHtml(b.image_url)}" alt="${escapeHtml(b.name)}">` : luckyCartGraphic()}</div></div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / กล่องสุ่ม</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><h3>รายการรางวัลคงเหลือ</h3>${prizes || "<p>ไม่มีรางวัลคงเหลือ</p>"}</div><div class="product-order-summary lucky-quantity-panel"><h3>เลือกจำนวนครั้งที่ต้องการสุ่ม</h3><div class="lucky-quantity-control"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="-1" aria-label="ลดจำนวน">−</button><input id="luckyDrawQuantity" type="number" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="จำนวนครั้งที่สุ่ม"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="1" aria-label="เพิ่มจำนวน">+</button></div><label class="lucky-quantity-total" for="luckyDrawQuantity">ยอดรวม <strong id="luckyDrawTotal">${money(b.price)}</strong></label><small class="muted">เลือกได้ 1–100 ครั้งต่อคำขอ ระบบจะคิดเครดิตตามจำนวนครั้งที่เลือก</small></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!canDraw ? "disabled" : ""}>สุ่มกล่องสุ่ม (${money(b.price)})</button></section>`;
   updateLuckyDrawTotal();
 }
 
@@ -245,7 +248,7 @@ function showLuckyRewardNotices(draws = []) {
     modal.setAttribute("aria-modal", "true");
     document.body.appendChild(modal);
   }
-  modal.innerHTML = `<div class="modal-head"><div><small>DOCTORSTORE / LUCKY BOX</small><h2>ผลรางวัลของคุณ</h2></div><button class="close-btn" type="button" data-lucky-reward-close aria-label="ปิด">×</button></div><div class="feature-body">${specialDraws.map(draw => {
+  modal.innerHTML = `<div class="modal-head"><div><small>DOCTORSTORE / กล่องสุ่ม</small><h2>ผลรางวัลของคุณ</h2></div><button class="close-btn" type="button" data-lucky-reward-close aria-label="ปิด">×</button></div><div class="feature-body">${specialDraws.map(draw => {
     const isGrand = String(draw.prizeType).toLowerCase() === "grand";
     const code = String(draw.id || "");
     return `<article class="lucky-reward-result"><h3>${isGrand ? "ขอแสดงความยินดี! คุณได้รับ JACKPOT" : "คุณได้รับรางวัลชดเชย"}</h3><p>${isGrand ? "คุณได้รับรางวัลใหญ่จากการสุ่ม Lucky Box" : "คุณได้รับรางวัลชดเชยจากการสุ่ม Lucky Box"}</p><div class="lucky-reward-prize"><span>รางวัลที่ได้รับ</span><b>${escapeHtml(draw.prizeName || "-")}</b></div><div class="lucky-reward-prize"><span>รหัสสินค้า</span><b>${escapeHtml(code || "-")}</b></div><button class="btn btn-ghost" type="button" data-copy-order="${escapeHtml(code)}">คัดลอกรหัสสินค้า</button><p class="muted">กรุณาแคปหน้าจอและคัดลอกรหัสสินค้า เพื่อติดต่อร้านค้ารับการตรวจสอบและดำเนินการต่อครับ</p></article>`;
@@ -313,7 +316,7 @@ async function drawLuckyBox(button) {
     const activeButton = document.querySelector('[data-lucky-draw="1"]');
     if (activeButton) {
       activeButton.disabled = !luckyBoxPublic?.isActive || luckyBoxPublic?.remainingPrizes <= 0 || luckyBoxPublic?.roundsRemaining <= 0;
-      activeButton.textContent = `สุ่ม Lucky Box (${money(luckyBoxPublic?.price || 0)})`;
+      activeButton.textContent = `สุ่มกล่องสุ่ม (${money(luckyBoxPublic?.price || 0)})`;
     }
   }
 }
@@ -389,7 +392,7 @@ function renderLuckyBoxEditor(config = luckyBoxDefaultConfig()) {
 }
 
 async function loadAdminLuckyBox() {
-  const response = await fetch("/api/admin/lucky-box", {credentials:"same-origin",cache:"no-store"});
+  const response = await fetch(`/api/admin/lucky-box?page=${adminLuckyDrawPage}&limit=30`, {credentials:"same-origin",cache:"no-store"});
   const data = await response.json().catch(()=>({}));
   if (!response.ok) throw new Error(data.error || "โหลด Lucky Box ไม่สำเร็จ");
   luckyBoxAdminData = data;
@@ -400,7 +403,8 @@ async function loadAdminLuckyBox() {
   const stats = $("#luckyBoxAdminStats");
   if (stats) stats.innerHTML = (data.boxes||[]).map(b=>`<div class="admin-item"><div><b>${escapeHtml(b.name)}</b><small>รอบ ${b.rounds_played}/${b.max_rounds} · รางวัลเหลือ ${(b.prizes||[]).reduce((n,p)=>n+Number(p.remaining_quantity),0)} · ${b.is_active?"เปิด":"ปิด"}</small></div></div>`).join("") || "<p class=muted>ยังไม่มี Lucky Box</p>";
   const history = $("#luckyBoxDrawHistory");
-  if (history) history.innerHTML = (data.draws||[]).slice(0,100).map(d=>`<div class="admin-item"><div><b>รอบ ${d.round_number} · ${escapeHtml(d.prize_name)}</b><small>${escapeHtml(d.username)} (${escapeHtml(d.member_code)}) · ${escapeHtml(d.created_at)}</small></div></div>`).join("") || "<p class=muted>ยังไม่มีประวัติการสุ่ม</p>";
+  if (history) history.innerHTML = (data.draws||[]).map(d=>`<div class="admin-item"><div><b>รอบ ${d.round_number} · ${escapeHtml(d.prize_name)}</b><small>${escapeHtml(d.username)} (${escapeHtml(d.member_code)}) · ${escapeHtml(d.created_at)}</small></div></div>`).join("") || "<p class=muted>ยังไม่มีประวัติการสุ่ม</p>";
+  renderAdminPagination("#luckyBoxDrawPagination", data.pagination, "lucky-draw");
 }
 
 function filteredProducts() {
@@ -681,7 +685,7 @@ function renderOrderHistory() {
     const itemNames = (order.items || []).map(item => item.name).filter(Boolean);
     return `
       <article class="order-history-card">
-        <div class="order-history-card-head"><b>${order.kind === "lucky_box" ? "ผลการสุ่ม Lucky Box" : `คำสั่งซื้อ #${escapeHtml(order.id)}`}</b></div>
+        <div class="order-history-card-head"><b>${order.kind === "lucky_box" ? "ผลการสุ่มกล่องสุ่ม" : `คำสั่งซื้อ #${escapeHtml(order.id)}`}</b></div>
         ${order.kind === "lucky_box" ? `<div class="order-history-meta"><span>ประเภทผลรางวัล</span><b>${order.prizeType === "grand" ? "JACKPOT" : order.prizeType === "compensation" ? "รางวัลชดเชย" : "รางวัลทั่วไป"}</b></div>` : ""}
         <button class="btn btn-ghost copy-order-code" type="button" data-copy-order="${escapeHtml(order.id)}">คัดลอกรหัสสินค้า / คำสั่งซื้อ</button>
         <div class="order-history-meta"><span>วันที่สั่งซื้อ</span><b>${escapeHtml(order.date || "-")}</b></div>
@@ -958,8 +962,12 @@ function loadSettingsToForm() {
 function renderAdminProducts() {
   const list = $("#adminProductList");
   if (!list) return;
-  list.innerHTML = products.length
-    ? products.map(p => `
+  const query = String($("#adminProductSearch")?.value || "").trim().toLowerCase();
+  const filter = $("#adminProductFilter")?.value || "all";
+  const visibleProducts = products.filter(p => (!query || String(p.name || "").toLowerCase().includes(query)) && (filter === "all" || (filter === "available" ? Number(p.stock) > 0 : Number(p.stock) <= 0)));
+  const count = $("#adminProductCount"); if (count) count.textContent = `แสดง ${visibleProducts.length} จาก ${products.length} รายการ`;
+  list.innerHTML = visibleProducts.length
+    ? visibleProducts.map(p => `
         <div class="admin-item">
           <div class="admin-item-info">
             ${p.image
@@ -981,15 +989,22 @@ function renderAdminProducts() {
     : '<p class="muted">ยังไม่มีสินค้า</p>';
 }
 
+function renderAdminPagination(selector, pagination, kind) {
+  const host = $(selector); if (!host || !pagination) return;
+  const page = Number(pagination.page || 1), pages = Math.max(1, Number(pagination.totalPages || 1));
+  host.innerHTML = `<span>แสดง ${Number(pagination.count || 0)} รายการ · หน้า ${page}/${pages}</span><div><button type="button" class="btn btn-ghost" data-admin-page="${kind}" data-page="${Math.max(1,page-1)}" ${page<=1?"disabled":""}>‹ ก่อนหน้า</button><button type="button" class="btn btn-ghost" data-admin-page="${kind}" data-page="${Math.min(pages,page+1)}" ${page>=pages?"disabled":""}>ถัดไป ›</button></div>`;
+}
+
 async function renderAdminTopups() {
   const list = $("#adminTopupList");
   if (!list) return;
   list.innerHTML = '<p class="muted">กำลังโหลดรายการเติมเงินจริง…</p>';
   try {
-    const response = await fetch("/api/admin/topups", { credentials: "same-origin", cache: "no-store" });
+    const response = await fetch(`/api/admin/topups?page=${adminTopupPage}&limit=30`, { credentials: "same-origin", cache: "no-store" });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "โหลดรายการเติมเงินจริงไม่สำเร็จ");
     topups = Array.isArray(data.topups) ? data.topups : [];
+    renderAdminPagination("#adminTopupPagination", data.pagination, "topups");
   } catch (error) {
     list.innerHTML = `<p class="muted">${escapeHtml(error.message || "โหลดรายการเติมเงินไม่สำเร็จ")}</p>`;
     return;
@@ -1030,10 +1045,11 @@ async function renderAdminOrders() {
   if (!list) return;
   list.innerHTML = '<p class="muted">กำลังโหลดคำสั่งซื้อจากฐานข้อมูล…</p>';
   try {
-    const response = await fetch("/api/admin/orders", { credentials: "same-origin", cache: "no-store" });
+    const response = await fetch(`/api/admin/orders?page=${adminOrderPage}&limit=30`, { credentials: "same-origin", cache: "no-store" });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "โหลดคำสั่งซื้อไม่สำเร็จ");
     orders = Array.isArray(data.orders) ? data.orders : [];
+    renderAdminPagination("#adminOrderPagination", data.pagination, "orders");
   } catch (error) {
     list.innerHTML = `<p class="muted">${escapeHtml(error.message || "โหลดคำสั่งซื้อไม่สำเร็จ")}</p>`;
     return;
@@ -1068,6 +1084,10 @@ function renderAdminAll() {
 
 document.addEventListener("input", e => {
   if (e.target?.id === "luckyDrawQuantity") updateLuckyDrawTotal();
+  if (e.target?.id === "adminProductSearch") renderAdminProducts();
+});
+document.addEventListener("change", e => {
+  if (e.target?.id === "adminProductFilter") renderAdminProducts();
 });
 
 // ---------- Event Listeners ----------
@@ -1119,6 +1139,19 @@ document.addEventListener("click", async e => {
     if ($("#topupMessage")) $("#topupMessage").textContent = "";
   }
 
+  const adminPageBtn = e.target.closest("[data-admin-page]");
+  if (adminPageBtn) {
+    const page = Math.max(1, Number(adminPageBtn.dataset.page || 1));
+    if (adminPageBtn.dataset.adminPage === "topups") { adminTopupPage = page; renderAdminTopups(); }
+    if (adminPageBtn.dataset.adminPage === "orders") { adminOrderPage = page; renderAdminOrders(); }
+    if (adminPageBtn.dataset.adminPage === "lucky-draw") { adminLuckyDrawPage = page; loadAdminLuckyBox().catch(err=>toast(err.message)); }
+  }
+  if (e.target.closest("#adminViewStore") || e.target.closest("#adminLoginBack")) location.hash = "home";
+  if (e.target.closest("#adminLogoutBtn")) {
+    try { await fetch("/api/admin/session", {method:"DELETE",credentials:"same-origin"}); } catch {}
+    adminAuthenticated = false; location.hash = "home";
+  }
+
   // Admin tabs
   const adminTab = e.target.closest("[data-admin-tab]");
   if (adminTab) {
@@ -1132,7 +1165,7 @@ document.addEventListener("click", async e => {
     $("#adminMembers")?.classList.toggle("hidden", target !== "members");
     $("#adminLuckyBox")?.classList.toggle("hidden", target !== "luckybox");
     if (target === "luckybox") loadAdminLuckyBox().catch(err=>toast(err.message));
-    const titles = { products: "สินค้า / สต็อก", orders: "คำสั่งซื้อ", topups: "คำขอเติมเครดิต", members: "สมาชิก & เครดิต", luckybox: "Lucky Box", home: "ตกแต่งหน้าหลัก", settings: "ตั้งค่าร้าน / QR / โลโก้" };
+    const titles = { products: "สินค้า / สต็อก", orders: "คำสั่งซื้อ", topups: "คำขอเติมเครดิต", members: "สมาชิก & เครดิต", luckybox: "กล่องสุ่ม", home: "ตกแต่งหน้าหลัก", settings: "ตั้งค่าร้าน / QR / โลโก้" };
     if ($("#adminCurrentPageTitle")) $("#adminCurrentPageTitle").textContent = titles[target] || "จัดการร้าน";
   }
 
@@ -1793,20 +1826,29 @@ $("#submitAngpao")?.addEventListener("click", () => {
   toast("ส่งลิงก์ซองอั่งเปาแล้ว");
 });
 
-// คลิกโลโก้ท้ายเว็บ 5 ครั้ง -> เปิดหน้าต่างเข้าสู่ระบบผู้ดูแล
-$("#footerBrand")?.addEventListener("click", e => {
-  e.preventDefault();
-  footerClickCount += 1;
-  clearTimeout(footerClickTimer);
-  footerClickTimer = setTimeout(() => { footerClickCount = 0; }, 2500);
+// Admin access uses a dedicated URL route instead of a hidden footer gesture.
+const ADMIN_ROUTE = "ADMINDOCTORSTORE.Ss1rx";
 
-  if (footerClickCount >= 5) {
-    footerClickCount = 0;
+async function openAdminRoute() {
+  const loginPage = $("#adminLoginModal"), dashboard = $("#adminModal");
+  document.body.classList.add("admin-page-active");
+  if (loginPage) loginPage.classList.add("hidden");
+  if (dashboard) dashboard.classList.add("hidden");
+  try {
+    const response = await fetch("/api/admin/session", {credentials:"same-origin",cache:"no-store"});
+    const session = await response.json().catch(()=>({}));
+    adminAuthenticated = !!session.authenticated;
+  } catch { adminAuthenticated = false; }
+  if (adminAuthenticated) {
+    await hydrateAdminStore();
+    loginPage?.classList.add("hidden"); dashboard?.classList.remove("hidden");
+    renderAdminAll(); refreshAdminDbStatus();
+  } else {
+    loginPage?.classList.remove("hidden");
     if ($("#adminPasscode")) $("#adminPasscode").value = "";
     if ($("#adminLoginMessage")) $("#adminLoginMessage").textContent = "";
-    openLayer($("#adminLoginModal"));
   }
-});
+}
 
 async function refreshAdminDbStatus() {
   const label = $("#adminDbStatus");
@@ -1837,7 +1879,7 @@ $("#adminLoginBtn")?.addEventListener("click", async () => {
     adminAuthenticated = true;
     if (msg) msg.textContent = "";
     if ($("#adminPasscode")) $("#adminPasscode").value = "";
-    closeLayers(); renderAdminAll(); openLayer($("#adminModal")); refreshAdminDbStatus();
+    closeLayers(); $("#adminLoginModal")?.classList.add("hidden"); $("#adminModal")?.classList.remove("hidden"); renderAdminAll(); refreshAdminDbStatus();
   } catch (err) { if (msg) msg.textContent = err.message; }
 });
 
@@ -2037,6 +2079,9 @@ $("#productBackHome")?.addEventListener("click", () => { location.hash = "home";
 
 function applyPageRoute() {
   const route = location.hash.replace(/^#/, "");
+  if (route === ADMIN_ROUTE) { openAdminRoute(); return; }
+  document.body.classList.remove("admin-page-active");
+  $("#adminModal")?.classList.add("hidden"); $("#adminLoginModal")?.classList.add("hidden");
   const productRoute = route.match(/^product-(\d+)$/);
   const isProductPage = !!productRoute;
   const isLuckyBoxPage = route === "lucky-box";
