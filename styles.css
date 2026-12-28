@@ -3535,3 +3535,24 @@ body.admin-page-active .admin-sidebar-collapsed .ds-nav-btn[data-admin-tab="sett
 body.admin-page-active .admin-sidebar-collapsed .ds-main {
   width: calc(100% - 76px) !important;
 }
+
+/* Dashboard menu toggle sits beside the dashboard tab, not in the top bar. */
+body.admin-page-active .ds-dashboard-nav-row { display:flex; align-items:center; gap:6px; width:100%; }
+body.admin-page-active .ds-dashboard-nav-row > [data-admin-tab="overview"] { flex:1 1 auto; min-width:0; width:auto !important; }
+body.admin-page-active .ds-dashboard-nav-row .ds-menu-btn { display:inline-flex !important; align-items:center; justify-content:center; flex:0 0 38px; width:38px; height:38px; }
+body.admin-page-active .ds-topbar-left { justify-content:flex-start; }
+body.admin-page-active .ds-nav-btn[data-admin-tab="settings"] { min-width:0; overflow:hidden; }
+body.admin-page-active .ds-nav-btn[data-admin-tab="settings"] .ds-nav-label { flex:1 1 auto; min-width:0; overflow:hidden; white-space:normal; line-height:1.35; }
+body.admin-page-active .ds-nav-btn[data-admin-tab="settings"] .ds-nav-label > span:last-child { overflow-wrap:anywhere; }
+body.admin-page-active .admin-sidebar-collapsed .ds-dashboard-nav-row { justify-content:center; flex-direction:column; }
+body.admin-page-active .admin-sidebar-collapsed .ds-dashboard-nav-row .ds-menu-btn { width:38px; flex-basis:38px; }
+body.admin-page-active .admin-sidebar-collapsed .ds-dashboard-nav-row > [data-admin-tab="overview"] { flex:0 0 auto; width:100%; }
+body.admin-page-active .admin-sidebar-collapsed .ds-nav-btn[data-admin-tab="settings"] > .ds-nav-label { display:flex !important; justify-content:center !important; width:100%; }
+body.admin-page-active .admin-sidebar-collapsed .ds-nav-btn[data-admin-tab="settings"] .ds-nav-label > span:last-child { display:none !important; }
+.member-order-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.member-order-pagination { display:flex; align-items:center; justify-content:center; gap:14px; padding:14px 0 4px; color:var(--muted); font-weight:700; }
+.member-order-pagination button { min-width:36px; min-height:34px; border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--text); cursor:pointer; }
+.member-order-pagination button:disabled { opacity:.35; cursor:not-allowed; }
+.member-order-content[hidden] { display:none !important; }
+.lucky-image-empty { padding:28px; color:var(--muted); font-size:14px; text-align:center; }
+.product-page-visual.image-load-failed::after { content:"รูปกล่องสุ่มโหลดไม่สำเร็จ กรุณาอัปโหลดรูปใหม่ในหลังบ้าน"; display:block; padding:20px; color:var(--muted); text-align:center; }

@@ -184,6 +184,11 @@ let memberUser = null;
 window.__dsMemberUser = null;
 let memberMode = "login";
 let serverOrders = [];
+let memberOrderPage = 1;
+let memberOrderTotalPages = 1;
+let memberOrderTotalCount = 0;
+const MEMBER_ORDER_PAGE_SIZE = 30;
+let memberOrderExpanded = true;
 
 function toast(m) {
   const e = $("#toast");
@@ -219,7 +224,7 @@ function renderLuckyBoxCard() {
   const b = luckyBoxPublic;
   const cartIcon = luckyCartGraphic();
   return `<article class="product-card lucky-box-card">
-    <button class="product-visual" data-lucky-detail="1"><span class="product-badge">LUCKY BOX</span><span class="product-stock">${b.isActive ? "● พร้อมเล่น" : "● ปิดกล่อง"} · ${b.remainingPrizes} รางวัลคงเหลือ</span><span class="product-placeholder lucky-cart-placeholder">${b.image_url ? `<img src="${escapeHtml(b.image_url)}" alt="${escapeHtml(b.name)}">` : cartIcon}</span></button>
+    <button class="product-visual" data-lucky-detail="1"><span class="product-badge">LUCKY BOX</span><span class="product-stock">${b.isActive ? "● พร้อมเล่น" : "● ปิดกล่อง"} · ${b.remainingPrizes} รางวัลคงเหลือ</span><span class="product-placeholder lucky-cart-placeholder">${b.image_url ? `<img src="${escapeHtml(b.image_url)}" alt="${escapeHtml(b.name)}" onerror="this.remove();this.parentElement.classList.add('image-load-failed')">` : '<span class="lucky-image-empty">ยังไม่ได้กำหนดรูปกล่องสุ่ม</span>'}</span></button>
     <div class="product-info"><div class="product-meta"><span>DOCTORSTORE</span><span>กล่องสุ่ม</span></div><h3>${escapeHtml(b.name)}</h3><p>${escapeHtml(b.description || "กล่องสุ่มลุ้นรับรางวัลจาก DoctorStore")}</p><div class="product-bottom"><div class="price">${money(b.price)} <small>/ ครั้ง</small></div><button class="add-btn" data-lucky-detail="1" ${!b.isActive || b.remainingPrizes<=0 || b.roundsRemaining<=0 ? "disabled" : ""}>ดูสินค้า ${cartIcon}</button></div></div>
   </article>`;
 }
@@ -232,9 +237,12 @@ function showLuckyBoxDetail() {
   if (!page || !content) return;
   document.body.classList.add("product-page-active");
   $("#productPageCrumb").textContent = b.name;
-  const prizes = (b.prizes || []).filter(p => Number(p.remaining_quantity) > 0).map(p => `<div class="product-order-row lb-public-prize"><span>${escapeHtml(p.name)} (${escapeHtml(p.prize_type)})</span><b>${Number(p.remaining_quantity)} / ${Number(p.total_quantity)}</b></div>`).join("");
+  const availablePrizes = (b.prizes || []).filter(p => Number(p.remaining_quantity) > 0);
+  const prizeRemaining = availablePrizes.reduce((sum, p) => sum + Number(p.remaining_quantity || 0), 0);
+  const prizeTotal = (b.prizes || []).reduce((sum, p) => sum + Number(p.total_quantity || 0), 0);
+  const prizes = `<div class="product-order-row lb-public-prize"><span>รางวัลคงเหลือทั้งหมด</span><b>${prizeRemaining} / ${prizeTotal}</b></div>`;
   const canDraw = !!b.isActive && b.remainingPrizes > 0 && b.roundsRemaining > 0;
-  content.innerHTML = `<div class="product-page-visual"><div class="product-placeholder lucky-cart-placeholder">${b.image_url ? `<img src="${escapeHtml(b.image_url)}" alt="${escapeHtml(b.name)}">` : luckyCartGraphic()}</div></div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / กล่องสุ่ม</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><h3>รายการรางวัลคงเหลือ</h3>${prizes || "<p>ไม่มีรางวัลคงเหลือ</p>"}</div><div class="product-order-summary lucky-quantity-panel"><h3>เลือกจำนวนครั้งที่ต้องการสุ่ม</h3><div class="lucky-quantity-control"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="-1" aria-label="ลดจำนวน">−</button><input id="luckyDrawQuantity" type="number" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="จำนวนครั้งที่สุ่ม"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="1" aria-label="เพิ่มจำนวน">+</button></div><label class="lucky-quantity-total" for="luckyDrawQuantity">ยอดรวม <strong id="luckyDrawTotal">${money(b.price)}</strong></label><small class="muted">เลือกได้ 1–100 ครั้งต่อคำขอ ระบบจะคิดเครดิตตามจำนวนครั้งที่เลือก</small></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!canDraw ? "disabled" : ""}>สุ่มกล่องสุ่ม (${money(b.price)})</button></section>`;
+  content.innerHTML = `<div class="product-page-visual"><div class="product-placeholder lucky-cart-placeholder">${b.image_url ? `<img src="${escapeHtml(b.image_url)}" alt="${escapeHtml(b.name)}" onerror="this.closest('.product-page-visual').classList.add('image-load-failed');this.remove()">` : '<div class="lucky-image-empty">ยังไม่ได้กำหนดรูปกล่องสุ่ม</div>'}</div></div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / กล่องสุ่ม</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><h3>รายการรางวัลคงเหลือ</h3>${prizes || "<p>ไม่มีรางวัลคงเหลือ</p>"}</div><div class="product-order-summary lucky-quantity-panel"><h3>เลือกจำนวนครั้งที่ต้องการสุ่ม</h3><div class="lucky-quantity-control"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="-1" aria-label="ลดจำนวน">−</button><input id="luckyDrawQuantity" type="number" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="จำนวนครั้งที่สุ่ม"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="1" aria-label="เพิ่มจำนวน">+</button></div><label class="lucky-quantity-total" for="luckyDrawQuantity">ยอดรวม <strong id="luckyDrawTotal">${money(b.price)}</strong></label><small class="muted">เลือกได้ 1–100 ครั้งต่อคำขอ ระบบจะคิดเครดิตตามจำนวนครั้งที่เลือก</small></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!canDraw ? "disabled" : ""}>สุ่มกล่องสุ่ม (${money(b.price)})</button></section>`;
   updateLuckyDrawTotal();
 }
 
@@ -293,8 +301,8 @@ async function drawLuckyBox(button) {
       if (result.closed) break;
     }
     await hydrateLuckyBoxPublic();
-    const ordersData = await memberApi("orders", { method: "GET", headers: {} }).catch(() => ({ orders: [] }));
-    serverOrders = Array.isArray(ordersData.orders) ? ordersData.orders : serverOrders;
+    const ordersData = await memberApi("orders", { method: "GET", headers: {} }).catch(() => ({ orders: serverOrders }));
+    serverOrders = Array.isArray(ordersData.orders) ? ordersData.orders : serverOrders; memberOrderTotalPages = Number(ordersData.pagination?.totalPages || memberOrderTotalPages); memberOrderTotalCount = Number(ordersData.pagination?.count ?? memberOrderTotalCount);
     renderProducts();
     showLuckyBoxDetail();
     renderProfile();
@@ -303,8 +311,8 @@ async function drawLuckyBox(button) {
   } catch (error) {
     if (outcomes.length) {
       await hydrateLuckyBoxPublic();
-      const ordersData = await memberApi("orders", { method: "GET", headers: {} }).catch(() => ({ orders: [] }));
-      serverOrders = Array.isArray(ordersData.orders) ? ordersData.orders : serverOrders;
+      const ordersData = await memberApi("orders", { method: "GET", headers: {} }).catch(() => ({ orders: serverOrders }));
+      serverOrders = Array.isArray(ordersData.orders) ? ordersData.orders : serverOrders; memberOrderTotalPages = Number(ordersData.pagination?.totalPages || memberOrderTotalPages); memberOrderTotalCount = Number(ordersData.pagination?.count ?? memberOrderTotalCount);
       renderProducts();
       showLuckyBoxDetail();
       renderProfile();
@@ -679,6 +687,21 @@ function renderProfile() {
 
 }
 
+function renderMemberOrderList(target, { account = false } = {}) {
+  const container = typeof target === "string" ? $(target) : target;
+  if (!container) return;
+  const totalPages = Math.max(1, memberOrderTotalPages);
+  memberOrderPage = Math.min(memberOrderPage, totalPages);
+  const pageOrders = serverOrders;
+  const list = pageOrders.length ? pageOrders.map(order => {
+    const itemNames = (order.items || []).map(item => item.name).filter(Boolean);
+    if (account) return `<div class="account-history-row"><b>${order.kind === "lucky_box" ? "ผลการสุ่มกล่องสุ่ม" : `คำสั่งซื้อ #${escapeHtml(order.id || "-")}`}</b><small>${escapeHtml(order.date || "-")} · ${money(order.total || 0)}</small><button class="btn btn-ghost" type="button" data-copy-order="${escapeHtml(order.id || "")}">คัดลอกรหัสคำสั่งซื้อ</button></div>`;
+    return `<article class="order-history-card"><div class="order-history-card-head"><b>${order.kind === "lucky_box" ? "ผลการสุ่มกล่องสุ่ม" : `คำสั่งซื้อ #${escapeHtml(order.id)}`}</b></div>${order.kind === "lucky_box" ? `<div class="order-history-meta"><span>ประเภทผลรางวัล</span><b>${order.prizeType === "grand" ? "JACKPOT" : order.prizeType === "compensation" ? "รางวัลชดเชย" : "รางวัลทั่วไป"}</b></div>` : ""}<button class="btn btn-ghost copy-order-code" type="button" data-copy-order="${escapeHtml(order.id)}">คัดลอกรหัสสินค้า / คำสั่งซื้อ</button><div class="order-history-meta"><span>วันที่สั่งซื้อ</span><b>${escapeHtml(order.date || "-")}</b></div><div class="order-history-meta"><span>รายการสินค้า</span><b>${escapeHtml(itemNames.length ? itemNames.join(", ") : "ไม่มีรายละเอียดสินค้า")}</b></div><div class="order-history-total"><span>ยอดรวม</span><strong>${money(order.total || 0)}</strong></div></article>`;
+  }).join("") : '<div class="order-history-empty"><b>ยังไม่มีประวัติการสั่งซื้อ</b><p>เมื่อมีคำสั่งซื้อที่ผูกกับบัญชีนี้ รายการจะแสดงที่นี่</p></div>';
+  const pager = totalPages > 1 ? `<div class="member-order-pagination"><button type="button" data-member-order-page="${Math.max(1, memberOrderPage - 1)}" ${memberOrderPage <= 1 ? "disabled" : ""}>‹</button><span>${memberOrderPage} / ${totalPages}</span><button type="button" data-member-order-page="${Math.min(totalPages, memberOrderPage + 1)}" ${memberOrderPage >= totalPages ? "disabled" : ""}>›</button></div>` : `<div class="member-order-pagination"><span>1 / 1</span></div>`;
+  container.innerHTML = `<div class="member-order-toolbar"><b>รายการทั้งหมด ${memberOrderTotalCount || serverOrders.length} รายการ</b><button type="button" class="btn btn-ghost" data-member-order-toggle>${memberOrderExpanded ? "ซ่อนประวัติ" : "แสดงประวัติ"}</button></div><div class="member-order-content" ${memberOrderExpanded ? "" : "hidden"}>${list}${pager}</div>`;
+}
+
 function renderOrderHistory() {
   const container = $("#orderHistoryList");
   if (!container) return;
@@ -687,20 +710,8 @@ function renderOrderHistory() {
     $("#historyLoginButton")?.addEventListener("click", () => { openMemberModal(); });
     return;
   }
-  const sortedOrders = serverOrders.slice();
-  container.innerHTML = sortedOrders.length ? sortedOrders.map(order => {
-    const itemNames = (order.items || []).map(item => item.name).filter(Boolean);
-    return `
-      <article class="order-history-card">
-        <div class="order-history-card-head"><b>${order.kind === "lucky_box" ? "ผลการสุ่มกล่องสุ่ม" : `คำสั่งซื้อ #${escapeHtml(order.id)}`}</b></div>
-        ${order.kind === "lucky_box" ? `<div class="order-history-meta"><span>ประเภทผลรางวัล</span><b>${order.prizeType === "grand" ? "JACKPOT" : order.prizeType === "compensation" ? "รางวัลชดเชย" : "รางวัลทั่วไป"}</b></div>` : ""}
-        <button class="btn btn-ghost copy-order-code" type="button" data-copy-order="${escapeHtml(order.id)}">คัดลอกรหัสสินค้า / คำสั่งซื้อ</button>
-        <div class="order-history-meta"><span>วันที่สั่งซื้อ</span><b>${escapeHtml(order.date || "-")}</b></div>
-        <div class="order-history-meta"><span>รายการสินค้า</span><b>${escapeHtml(itemNames.length ? itemNames.join(", ") : "ไม่มีรายละเอียดสินค้า")}</b></div>
-        <div class="order-history-total"><span>ยอดรวม</span><strong>${money(order.total || 0)}</strong></div>
-      </article>`;
-  }).join("") : '<div class="order-history-empty"><b>ยังไม่มีประวัติการสั่งซื้อ</b><p>เมื่อมีคำสั่งซื้อที่ผูกกับบัญชีนี้ รายการจะแสดงที่นี่</p></div>';
-  container.insertAdjacentHTML("beforeend", '<div class="order-history-contact-note"><b>ได้รับรางวัลแล้วใช่ไหมครับ?</b><p>หากลูกค้าได้รับรางวัล ให้แคปหน้าจอและคัดลอกรหัสสินค้าติดต่อร้านมาได้เลยครับ</p></div>');
+  renderMemberOrderList(container);
+  if (memberOrderExpanded) container.insertAdjacentHTML("beforeend", '<div class="order-history-contact-note"><b>ได้รับรางวัลแล้วใช่ไหมครับ?</b><p>หากลูกค้าได้รับรางวัล ให้แคปหน้าจอและคัดลอกรหัสสินค้าติดต่อร้านมาได้เลยครับ</p></div>');
 }
 
 async function memberApi(path, options = {}) {
@@ -798,8 +809,13 @@ async function refreshMember() {
       const w = await memberApi("wallet", { method: "GET", headers: {} });
       balance = Number(w.balance || 0);
       topups = Array.isArray(w.topups) ? w.topups : [];
-      const orderData = await memberApi("orders", { method: "GET", headers: {} }).catch(() => ({ orders: [] }));
-      serverOrders = orderData.orders || [];
+      const orderData = await memberApi("orders", { method: "GET", headers: {} }).catch(() => null);
+      if (orderData) {
+        serverOrders = Array.isArray(orderData.orders) ? orderData.orders : serverOrders;
+        memberOrderPage = Number(orderData.pagination?.page || 1);
+        memberOrderTotalPages = Number(orderData.pagination?.totalPages || 1);
+        memberOrderTotalCount = Number(orderData.pagination?.count ?? serverOrders.length);
+      }
     } else {
       balance = 0;
       topups = [];
@@ -817,16 +833,18 @@ async function refreshMember() {
   }
 }
 
-async function loadMemberOrders() {
+async function loadMemberOrders(page = 1) {
   if (!memberUser) return;
   const container = $("#orderHistoryList");
   if (container) container.innerHTML = '<p class="muted">กำลังโหลดประวัติการสั่งซื้อ…</p>';
   try {
-    const data = await memberApi("orders", { method: "GET", headers: {} });
-    serverOrders = data.orders || [];
+    const data = await memberApi(`orders?page=${Math.max(1, Number(page) || 1)}&limit=${MEMBER_ORDER_PAGE_SIZE}`, { method: "GET", headers: {} });
+    serverOrders = Array.isArray(data.orders) ? data.orders : [];
+    memberOrderPage = Number(data.pagination?.page || page || 1);
+    memberOrderTotalPages = Number(data.pagination?.totalPages || 1);
+    memberOrderTotalCount = Number(data.pagination?.count ?? serverOrders.length);
   } catch (error) {
-    serverOrders = [];
-    if (container) container.innerHTML = `<div class="order-history-empty"><b>โหลดประวัติไม่สำเร็จ</b><p>${escapeHtml(error.message)}</p></div>`;
+    if (container) container.innerHTML = `<div class="order-history-empty"><b>โหลดประวัติไม่สำเร็จ</b><p>${escapeHtml(error.message)}</p><button type="button" class="btn btn-ghost" id="retryMemberOrders">ลองอีกครั้ง</button></div>`;
     return;
   }
   renderOrderHistory();
@@ -857,8 +875,13 @@ $("#memberSubmit")?.addEventListener("click", async () => {
     const w = await memberApi("wallet", { method: "GET", headers: {} });
     balance = Number(w.balance || 0);
     topups = Array.isArray(w.topups) ? w.topups : [];
-    const orderData = await memberApi("orders", { method: "GET", headers: {} }).catch(() => ({ orders: [] }));
-    serverOrders = orderData.orders || [];
+    const orderData = await memberApi("orders", { method: "GET", headers: {} }).catch(() => null);
+    if (orderData) {
+      serverOrders = Array.isArray(orderData.orders) ? orderData.orders : serverOrders;
+      memberOrderPage = Number(orderData.pagination?.page || 1);
+      memberOrderTotalPages = Number(orderData.pagination?.totalPages || 1);
+      memberOrderTotalCount = Number(orderData.pagination?.count ?? serverOrders.length);
+    }
     memberMode = "login";
     if (message) message.textContent = "";
     updateMemberPanel();
@@ -2111,10 +2134,18 @@ function renderAccountPage() {
   const topupList = $("#accountTopupsList");
   if (topupList) topupList.innerHTML = topups.length ? topups.slice().reverse().map(t => `<div class="account-history-row"><b>${t.method === "angpao" ? "🧧 ซองอั่งเปา" : "🏦 QR / โอนเงิน"} · ${t.amount ? money(t.amount) : "รอตรวจสอบ"}</b><small>${escapeHtml(t.date || "-")} · ${escapeHtml(t.status || "-")}</small></div>`).join("") : '<p class="muted">ยังไม่มีประวัติการเติมเงิน</p>';
   const purchaseList = $("#accountPurchasesList");
-  if (purchaseList) purchaseList.innerHTML = serverOrders.length ? serverOrders.map(o => `<div class="account-history-row"><b>คำสั่งซื้อ #${escapeHtml(o.id || "-")}</b><small>${escapeHtml(o.date || "-")} · ${money(o.total || 0)}</small><button class="btn btn-ghost" type="button" data-copy-order="${escapeHtml(o.id || "")}">คัดลอกรหัสคำสั่งซื้อ</button></div>`).join("") : '<p class="muted">ยังไม่มีประวัติการซื้อ</p>';
+  if (purchaseList) renderMemberOrderList(purchaseList, { account: true });
   const ordersList = $("#accountOrdersList");
-  if (ordersList) ordersList.innerHTML = purchaseList?.innerHTML || '<p class="muted">ยังไม่มีออเดอร์</p>';
+  if (ordersList) renderMemberOrderList(ordersList, { account: true });
 }
+
+
+document.addEventListener("click", e => {
+  const pageButton = e.target.closest("[data-member-order-page]");
+  if (pageButton) loadMemberOrders(Math.max(1, Number(pageButton.dataset.memberOrderPage || 1))).then(() => { renderOrderHistory(); renderAccountPage(); });
+  if (e.target.closest("[data-member-order-toggle]")) { memberOrderExpanded = !memberOrderExpanded; renderOrderHistory(); renderAccountPage(); }
+  if (e.target.closest("#retryMemberOrders")) loadMemberOrders();
+});
 
 document.querySelectorAll("[data-account-tab]").forEach(btn => btn.addEventListener("click", () => {
   const tab = btn.dataset.accountTab;

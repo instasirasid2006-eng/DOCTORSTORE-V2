@@ -291,10 +291,13 @@
       </div>
 
       <nav class="ds-nav admin-tabs" aria-label="เมนูจัดการร้าน">
-        <button class="ds-nav-btn tab active" type="button" data-admin-tab="overview">
-          <span class="ds-nav-ico">📊</span>
-          <span>แดชบอร์ด</span>
-        </button>
+        <div class="ds-dashboard-nav-row">
+          <button class="ds-nav-btn tab active" type="button" data-admin-tab="overview">
+            <span class="ds-nav-ico">📊</span>
+            <span>แดชบอร์ด</span>
+          </button>
+          <button type="button" class="ds-menu-btn" id="dsMobileMenuBtn" aria-label="พับหรือขยายเมนู" title="พับหรือขยายเมนู">☰</button>
+        </div>
         <button class="ds-nav-btn tab" type="button" data-admin-tab="members">
           <span class="ds-nav-ico">👥</span>
           <span>ผู้ใช้ / สมาชิก</span>
@@ -336,7 +339,6 @@
     <div class="ds-main">
       <header class="ds-topbar">
         <div class="ds-topbar-left">
-          <button type="button" class="ds-menu-btn" id="dsMobileMenuBtn" aria-label="พับหรือขยายเมนู" title="พับหรือขยายเมนู">☰</button>
           <div class="ds-status-pill">
             <span class="ds-status-dot"></span>
             <span id="adminDbStatus">ฐานข้อมูล D1: กำลังตรวจสอบ...</span>
