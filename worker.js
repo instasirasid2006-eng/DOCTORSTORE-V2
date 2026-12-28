@@ -248,7 +248,7 @@ async function api(request, env, url) {
   const db = env.DB;
   const path = url.pathname;
   const method = request.method.toUpperCase();
-  if (path === "/api/lucky-box" || path === "/api/lucky-box/draw" || path === "/api/admin/lucky-box" || path.startsWith("/api/admin/lucky-box/")) {
+  if (path === "/api/lucky-box" || path === "/api/lucky-box/history" || path === "/api/lucky-box/draw" || path === "/api/admin/lucky-box" || path.startsWith("/api/admin/lucky-box/")) {
     await ensureLuckyBoxSchema(db);
   }
 
@@ -285,11 +285,11 @@ async function api(request, env, url) {
 
   // Lucky Box public configuration and live stock.
   if (path === "/api/lucky-box" && method === "GET") {
-    const box = await db.prepare("SELECT * FROM lucky_boxes WHERE is_active=1 ORDER BY created_at LIMIT 1").first();
+    const box = await db.prepare("SELECT * FROM lucky_boxes ORDER BY is_active DESC, created_at DESC LIMIT 1").first();
     if (!box) return json({ box: null, prizes: [], remainingPrizes: 0 });
     const rows = await db.prepare("SELECT id,name,description,image_url,prize_type,draw_mode,total_quantity,remaining_quantity,rate_percent,guaranteed_round,sort_order FROM lucky_box_prizes WHERE box_id=? ORDER BY sort_order,id").bind(box.id).all();
     const prizes = rows.results || [];
-    return json({ box: { id: box.id, name: box.name, description: box.description, imageUrl: box.image_url, price: Number(box.price), maxRounds: Number(box.max_rounds), roundsPlayed: Number(box.rounds_played), roundsRemaining: Math.max(0, Number(box.max_rounds)-Number(box.rounds_played)), isActive: !!box.is_active }, prizes, remainingPrizes: prizes.reduce((n,p)=>n+Number(p.remaining_quantity||0),0) });
+    return json({ box: { id: box.id, name: box.name, description: box.description, imageUrl: box.image_url, price: Number(box.price), maxRounds: Number(box.max_rounds), roundsPlayed: Number(box.rounds_played), roundsRemaining: Math.max(0, Number(box.max_rounds)-Number(box.rounds_played)), isActive: !!box.is_active, status: box.is_active ? "open" : "closed" }, prizes, remainingPrizes: prizes.reduce((n,p)=>n+Number(p.remaining_quantity||0),0) });
   }
 
   // Server-only draw. D1 batch performs the counter allocation, wallet debit,
@@ -328,22 +328,7 @@ async function api(request, env, url) {
           let cursor = 0;
           for (const prize of candidates) { cursor += Number(prize.rate_percent); if (random < cursor) { selected = prize; break; } }
         }
-        // Ensure all configured prize inventory can be awarded by the final round.
-        // Guaranteed rounds are reserved; rate prizes are forced only when remaining
-        // free rounds are no more than the remaining rate-prize quantity.
-        if (!selected && candidates.length) {
-          const rateRemaining = candidates.reduce((n,p)=>n+Number(p.remaining_quantity),0);
-          const pendingGuarantees = available.filter(p=>p.draw_mode==="guaranteed" && Number(p.guaranteed_round)>nextRound).length;
-          const freeRoundsIncludingThis = Number(box.max_rounds)-nextRound+1-pendingGuarantees;
-          if (freeRoundsIncludingThis>0 && rateRemaining>=freeRoundsIncludingThis) {
-            const weighted = candidates.filter(p=>Number(p.rate_percent)>0);
-            const pool = weighted.length ? weighted : candidates;
-            const total = pool.reduce((n,p)=>n+(Number(p.rate_percent)>0?Number(p.rate_percent):1),0);
-            let pick = crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*total;
-            for (const prize of pool) { pick -= Number(prize.rate_percent)>0?Number(prize.rate_percent):1; if (pick<0) { selected=prize; break; } }
-            selected ||= pool[pool.length-1];
-          }
-        }
+
       }
       // If no weighted prize is selected, this round is a compensation/blank result.
       const prizeName = selected ? selected.name : "เกลือ";
@@ -377,6 +362,14 @@ async function api(request, env, url) {
       return json({ ok:true, draw:{id:drawId,round:nextRound,prizeName,prizeType,price:Number(box.price)}, balance:Number(updated?.balance||0), remainingPrizes:Number(remaining?.n||0), closed:shouldClose },201);
     }
     return json({ error: "มีผู้เล่นกำลังสุ่มพร้อมกัน กรุณากดอีกครั้ง" }, 409);
+  }
+
+  // Member-visible Lucky Box draw history.
+  if (path === "/api/lucky-box/history" && method === "GET") {
+    const member = await getSession(request, db, "member");
+    if (!member?.id) return json({ error: "กรุณาเข้าสู่ระบบเพื่อดูประวัติการสุ่ม" }, 401);
+    const rows = await db.prepare("SELECT d.id,d.round_number,d.prize_name,d.prize_type,d.price,d.created_at,b.name AS box_name FROM lucky_box_draws d JOIN lucky_boxes b ON b.id=d.box_id WHERE d.user_id=? ORDER BY d.created_at DESC LIMIT 100").bind(member.id).all();
+    return json({ draws: rows.results || [] });
   }
 
   // Admin Lucky Box management.
@@ -422,7 +415,7 @@ async function api(request, env, url) {
     const totalRate = prizes.filter(p=>p.mode==="rate").reduce((sum,p)=>sum+Number(p.ratePercent||0),0);
     if (totalRate > 100.000001) return json({error:"ผลรวมเรตรางวัลแบบสุ่มต้องไม่เกิน 100%"},400);
     for (const p of prizes) {
-      if (!String(p.name||"").trim() || !Number.isInteger(Number(p.quantity)) || Number(p.quantity)<0 || !["normal","compensation","grand"].includes(p.type) || !["rate","guaranteed"].includes(p.mode) || !Number.isFinite(Number(p.ratePercent||0)) || Number(p.ratePercent||0)<0) return json({error:"ข้อมูลรางวัลไม่ถูกต้อง"},400);
+      if (!String(p.name||"").trim() || !Number.isInteger(Number(p.quantity)) || Number(p.quantity)<0 || !["normal","compensation","grand"].includes(p.type) || !["rate","guaranteed"].includes(p.mode) || !Number.isFinite(Number(p.ratePercent||0)) || Number(p.ratePercent||0)<0 || Number(p.ratePercent||0)>100 || (p.mode==="guaranteed" && (Number(p.quantity)!==1 || Number(p.ratePercent||0)!==0))) return json({error:"ข้อมูลรางวัลไม่ถูกต้อง (เปอร์เซ็นต์ต้องอยู่ระหว่าง 0–100 และรางวัลการันตีต้องมีจำนวน 1 ชิ้นต่อรอบ)"},400);
       if (p.mode==="guaranteed") {
         const round=Number(p.guaranteedRound);
         if (Number(p.quantity)<1 || !Number.isInteger(round) || round<=played || round>Number(box.maxRounds)) return json({error:`รอบการันตีของ ${p.name} ต้องมากกว่ารอบปัจจุบัน (${played}) และไม่เกินรอบสูงสุด`},400);

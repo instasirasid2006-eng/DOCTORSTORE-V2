@@ -210,8 +210,8 @@ function renderLuckyBoxCard() {
   if (!luckyBoxPublic) return "";
   const b = luckyBoxPublic;
   return `<article class="product-card lucky-box-card">
-    <button class="product-visual" data-lucky-detail="1"><span class="product-badge">LUCKY BOX</span><span class="product-stock">● ${b.remainingPrizes} รางวัลคงเหลือ</span>${b.imageUrl ? `<img class="image-fit-cover" src="${escapeHtml(b.imageUrl)}" alt="${escapeHtml(b.name)}">` : "🎁"}</button>
-    <div class="product-info"><div class="product-meta"><span>DOCTORSTORE</span><span>กล่องสุ่ม</span></div><h3>${escapeHtml(b.name)}</h3><p>${escapeHtml(b.description || "ลุ้นรับรางวัลจากกล่องสุ่ม DoctorStore")}</p><div class="product-bottom"><div class="price">${money(b.price)} <small>/ ครั้ง</small></div><button class="add-btn" data-lucky-detail="1" ${b.remainingPrizes<=0 || b.roundsRemaining<=0 ? "disabled" : ""}>ดูสินค้า 🎁</button></div></div>
+    <button class="product-visual" data-lucky-detail="1"><span class="product-badge">LUCKY BOX</span><span class="product-stock">${b.isActive ? "● พร้อมเล่น" : "● ปิดกล่อง"} · ${b.remainingPrizes} รางวัลคงเหลือ</span>${b.imageUrl ? `<img class="image-fit-cover" src="${escapeHtml(b.imageUrl)}" alt="${escapeHtml(b.name)}">` : "🎁"}</button>
+    <div class="product-info"><div class="product-meta"><span>DOCTORSTORE</span><span>กล่องสุ่ม</span></div><h3>${escapeHtml(b.name)}</h3><p>${escapeHtml(b.description || "ลุ้นรับรางวัลจากกล่องสุ่ม DoctorStore")}</p><div class="product-bottom"><div class="price">${money(b.price)} <small>/ ครั้ง</small></div><button class="add-btn" data-lucky-detail="1" ${!b.isActive || b.remainingPrizes<=0 || b.roundsRemaining<=0 ? "disabled" : ""}>ดูสินค้า 🎁</button></div></div>
   </article>`;
 }
 
@@ -222,8 +222,20 @@ function showLuckyBoxDetail() {
   const page = $("#productPage"), content = $("#productPageContent");
   if (!page || !content) return;
   $("#productPageCrumb").textContent = b.name;
-  const prizes = b.prizes.map(p => `<div class="product-order-row"><span>${escapeHtml(p.name)} (${escapeHtml(p.prize_type)})</span><b>${Number(p.remaining_quantity)} / ${Number(p.total_quantity)}</b></div>`).join("");
-  content.innerHTML = `<div class="product-page-visual">${b.imageUrl ? `<img class="image-fit-cover" src="${escapeHtml(b.imageUrl)}" alt="${escapeHtml(b.name)}">` : `<div class="product-placeholder">🎁</div>`}</div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / LUCKY BOX</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><div class="product-order-row"><span>สุ่มแล้ว</span><b>${b.roundsPlayed} / ${b.maxRounds} รอบ</b></div><h3>รายการรางวัลคงเหลือ</h3>${prizes || "<p>ไม่มีรางวัลคงเหลือ</p>"}</div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${b.remainingPrizes<=0 || b.roundsRemaining<=0 ? "disabled" : ""}>🎁 สุ่ม Lucky Box (${money(b.price)})</button><p id="luckyDrawMessage" class="muted"></p></section>`;
+  const prizes = b.prizes.map(p => `<div class="product-order-row lb-public-prize">${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}">` : "🎁"}<span>${escapeHtml(p.name)} (${escapeHtml(p.prize_type)})</span><b>${Number(p.remaining_quantity)} / ${Number(p.total_quantity)}</b></div>`).join("");
+  content.innerHTML = `<div class="product-page-visual">${b.imageUrl ? `<img class="image-fit-cover" src="${escapeHtml(b.imageUrl)}" alt="${escapeHtml(b.name)}">` : `<div class="product-placeholder">🎁</div>`}</div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / LUCKY BOX</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><div class="product-order-row"><span>สุ่มแล้ว</span><b>${b.roundsPlayed} / ${b.maxRounds} รอบ</b></div><h3>รายการรางวัลคงเหลือ</h3>${prizes || "<p>ไม่มีรางวัลคงเหลือ</p>"}</div><div id="luckyMemberDrawHistory" class="product-order-summary"><h3>ประวัติการสุ่มของฉัน</h3><p class="muted">เข้าสู่ระบบเพื่อดูประวัติ</p></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!b.isActive || b.remainingPrizes<=0 || b.roundsRemaining<=0 ? "disabled" : ""}>🎁 สุ่ม Lucky Box (${money(b.price)})</button><p id="luckyDrawMessage" class="muted"></p></section>`;
+  loadLuckyMemberHistory().catch(() => {});
+}
+
+async function loadLuckyMemberHistory() {
+  const target = $("#luckyMemberDrawHistory");
+  if (!target) return;
+  if (!memberUser) { target.innerHTML = "<h3>ประวัติการสุ่มของฉัน</h3><p class=muted>เข้าสู่ระบบเพื่อดูประวัติการสุ่ม</p>"; return; }
+  target.innerHTML = "<h3>ประวัติการสุ่มของฉัน</h3><p class=muted>กำลังโหลด…</p>";
+  const response = await fetch("/api/lucky-box/history", {credentials:"same-origin",cache:"no-store"});
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "โหลดประวัติไม่สำเร็จ");
+  target.innerHTML = "<h3>ประวัติการสุ่มของฉัน</h3>" + ((data.draws || []).map(d => `<div class="product-order-row"><span>รอบ ${Number(d.round_number)} · ${escapeHtml(d.prize_name)}<small>${escapeHtml(d.created_at)}</small></span><b>${money(d.price)}</b></div>`).join("") || "<p class=muted>ยังไม่มีประวัติการสุ่ม</p>");
 }
 
 async function drawLuckyBox(button) {
@@ -258,7 +270,7 @@ function readLuckyBoxForm() {
     type: card.querySelector('[data-prize-field="type"]')?.value || "normal",
     mode: card.querySelector('[data-prize-field="mode"]')?.value || "rate",
     quantity: Number(card.querySelector('[data-prize-field="quantity"]')?.value || 0),
-    ratePercent: Number(card.querySelector('[data-prize-field="ratePercent"]')?.value || 0),
+    ratePercent: (card.querySelector('[data-prize-field="mode"]')?.value || "rate") === "guaranteed" ? 0 : Number(card.querySelector('[data-prize-field="ratePercent"]')?.value || 0),
     guaranteedRound: card.querySelector('[data-prize-field="guaranteedRound"]')?.value ? Number(card.querySelector('[data-prize-field="guaranteedRound"]').value) : null
   }));
   return {
@@ -300,13 +312,20 @@ function renderLuckyBoxEditor(config = luckyBoxDefaultConfig()) {
           <option value="rate" ${mode==="rate"?"selected":""}>สุ่มตามเปอร์เซ็นต์</option>
           <option value="guaranteed" ${mode==="guaranteed"?"selected":""}>ออกตามรอบการันตี</option>
         </select></label>
-        <label>โอกาสออก (%)<input data-prize-field="ratePercent" type="number" min="0" max="100" step="0.01" value="${Number(p.ratePercent ?? p.rate_percent ?? 1)}"></label>
+        <label>โอกาสออก (%) — ใช้เฉพาะ Rate<input data-prize-field="ratePercent" type="number" min="0" max="100" step="0.01" value="${Number(p.ratePercent ?? p.rate_percent ?? 1)}"></label>
         <label>รอบการันตี<input data-prize-field="guaranteedRound" type="number" min="1" step="1" value="${p.guaranteedRound ?? p.guaranteed_round ?? ""}" placeholder="เฉพาะโหมดการันตี"></label>
         <label class="lb-wide">รายละเอียดรางวัล<textarea data-prize-field="description" rows="2" placeholder="รายละเอียดเพิ่มเติม">${escapeHtml(p.description || "")}</textarea></label>
-        <label class="lb-wide">ลิงก์รูปรางวัล<input data-prize-field="imageUrl" type="url" value="${escapeHtml(p.imageUrl || p.image_url || "")}" placeholder="https://... (ไม่บังคับ)"></label>
+        <label class="lb-wide">ลิงก์รูปรางวัล<input data-prize-field="imageUrl" type="url" value="${escapeHtml(p.imageUrl || p.image_url || "")}" placeholder="https://... (ไม่บังคับ)"></label><label class="lb-wide">อัปโหลดรูปรางวัล<input data-prize-image-upload type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"></label>
       </div>
     </article>`;
   }).join("") || `<div class="lb-empty">ยังไม่มีรางวัล กด “เพิ่มรางวัล” เพื่อเริ่มตั้งค่า</div>`;
+  list.querySelectorAll(".lb-prize-card").forEach(card => {
+    const mode = card.querySelector('[data-prize-field="mode"]')?.value;
+    const rate = card.querySelector('[data-prize-field="ratePercent"]');
+    const round = card.querySelector('[data-prize-field="guaranteedRound"]');
+    if (rate) rate.disabled = mode === "guaranteed";
+    if (round) round.disabled = mode !== "guaranteed";
+  });
 }
 
 async function loadAdminLuckyBox() {
@@ -2136,6 +2155,31 @@ $("#luckyBoxCoverFile")?.addEventListener("change", e => {
     try { const url=await uploadImageDataUrl(dataUrl); $("#lbImageUrl").value=url; toast("อัปโหลดรูปกล่องแล้ว กดบันทึก Lucky Box เพื่อบันทึก URL"); }
     catch(error){toast(error.message||"อัปโหลดรูปไม่สำเร็จ");}
   });
+});
+
+document.addEventListener("change", async e => {
+  const modeSelect = e.target.closest('[data-prize-field="mode"]');
+  if (modeSelect) {
+    const card = modeSelect.closest(".lb-prize-card");
+    const rateInput = card?.querySelector('[data-prize-field="ratePercent"]');
+    const roundInput = card?.querySelector('[data-prize-field="guaranteedRound"]');
+    if (rateInput) { rateInput.disabled = modeSelect.value === "guaranteed"; if (modeSelect.value === "guaranteed") rateInput.value = "0"; }
+    if (roundInput) { roundInput.disabled = modeSelect.value !== "guaranteed"; if (modeSelect.value === "rate") roundInput.value = ""; }
+    return;
+  }
+  const input = e.target.closest("[data-prize-image-upload]");
+  if (!input) return;
+  const file = input.files?.[0];
+  if (!file) return;
+  const card = input.closest(".lb-prize-card");
+  const urlField = card?.querySelector('[data-prize-field="imageUrl"]');
+  try {
+    const dataUrl = await new Promise((resolve,reject) => { const reader=new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=()=>reject(new Error("อ่านไฟล์รูปไม่สำเร็จ")); reader.readAsDataURL(file); });
+    const url = await uploadImageDataUrl(dataUrl);
+    if (urlField) urlField.value = url;
+    toast("อัปโหลดรูปรางวัลแล้ว กดบันทึก Lucky Box เพื่อบันทึก URL");
+  } catch (error) { toast(error.message || "อัปโหลดรูปรางวัลไม่สำเร็จ"); }
+  finally { input.value = ""; }
 });
 
 $("#luckyBoxSelect")?.addEventListener("change", e => { selectedLuckyBoxId=e.target.value; loadAdminLuckyBox().catch(err=>toast(err.message)); });

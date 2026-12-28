@@ -2412,3 +2412,16 @@ img.topup-bank-logo,
 /* Friendly Lucky Box admin guide */
 .lb-help{display:grid;gap:6px;margin:12px 0 16px;padding:13px 15px;border:1px solid rgba(20,157,210,.25);border-radius:12px;background:rgba(20,157,210,.07);color:var(--text,#202124);font-size:.9rem}
 .lb-help span{line-height:1.65}.lb-help small{color:var(--muted,#777)}
+
+/* Lucky Box public prize inventory and small-screen admin uploads */
+.lb-public-prize { gap: 10px; align-items: center; }
+.lb-public-prize img { width: 48px; height: 48px; flex: 0 0 48px; object-fit: cover; border-radius: 10px; }
+.lb-prize-card input[type="file"] { width: 100%; max-width: 100%; }
+@media (max-width: 680px) {
+  .lb-toolbar { align-items: stretch; }
+  .lb-toolbar > * { min-width: 0; width: 100%; }
+  .lb-fields { grid-template-columns: minmax(0, 1fr); }
+  .lb-save-row { align-items: stretch; flex-direction: column; }
+  .lb-save-row .btn { width: 100%; }
+  .lb-public-prize { flex-wrap: wrap; }
+}
