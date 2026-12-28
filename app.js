@@ -1074,12 +1074,72 @@ async function renderAdminOrders() {
     </div>`).join("") : '<p class="muted">ยังไม่มีคำสั่งซื้อในฐานข้อมูล</p>';
 }
 
+
+document.addEventListener("click", e => {
+  if (e.target.closest("#dsMobileMenuBtn")) {
+    document.getElementById("dsSidebar")?.classList.add("open");
+    document.getElementById("dsSidebarBackdrop")?.classList.add("open");
+  }
+  if (e.target.closest("#dsSidebarClose") || e.target.closest("#dsSidebarBackdrop")) {
+    document.getElementById("dsSidebar")?.classList.remove("open");
+    document.getElementById("dsSidebarBackdrop")?.classList.remove("open");
+  }
+  const jump = e.target.closest("[data-admin-jump]");
+  if (jump) {
+    const target = jump.dataset.adminJump;
+    const tabBtn = document.querySelector(`#adminModal [data-admin-tab="${target}"]`);
+    if (tabBtn) tabBtn.click();
+  }
+});
+
+function updateAdminKpis(){
+  const products = Array.isArray(state.products) ? state.products : [];
+  const orders = Array.isArray(state.orders) ? state.orders : [];
+  const topups = Array.isArray(state.topups) ? state.topups : [];
+  const members = Array.isArray(state.adminMembers) ? state.adminMembers : [];
+  const revenue = orders.reduce((s, o) => s + Number(o.total || o.amount || o.price || 0), 0);
+  const approvedTopup = topups
+    .filter(t => String(t.status || "").includes("อนุมัติ") || String(t.status || "").toLowerCase() === "approved")
+    .reduce((s, t) => s + Number(t.amount || 0), 0);
+  const pendingTopups = topups.filter(t => String(t.status || "").includes("รอ") || String(t.status || "").toLowerCase() === "pending").length;
+  const stockSum = products.reduce((s, p) => s + Number(p.stock || p.qty || 0), 0);
+  const inStockCount = products.filter(p => Number(p.stock || p.qty || 0) > 0).length;
+  const memberCount = members.length || Number(String(document.getElementById("adminStatMembers")?.textContent || "0").replace(/[^0-9]/g, "")) || 0;
+  const creditsText = document.getElementById("adminStatCredits")?.textContent;
+  const creditsVal = members.reduce((s, m) => s + Number(m.balance || m.credit || 0), 0);
+
+  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+  setText("adminKpiRevenue", money(revenue));
+  setText("adminKpiApprovedTopup", money(approvedTopup));
+  setText("adminKpiProducts", `${products.length} รายการ`);
+  setText("adminKpiOrders", `${orders.length} ออเดอร์`);
+  setText("adminKpiMembers", `${memberCount} บัญชี`);
+  setText("adminKpiStock", `${stockSum} ชิ้น`);
+  setText("adminKpiPendingTopups", pendingTopups);
+  setText("adminKpiPendingOrders", orders.length);
+  setText("adminKpiTopups", topups.length);
+  setText("adminKpiInStockProducts", inStockCount);
+  setText("adminKpiCredits", creditsVal > 0 ? money(creditsVal) : (creditsText || "฿0.00"));
+  const dbEl = document.getElementById("adminDbStatus");
+  if (dbEl) {
+    setText("adminKpiDbShort", dbEl.textContent.includes("เชื่อมต่อ") ? "เชื่อมต่อแล้ว" : "D1 Ready");
+  }
+  const badge = document.getElementById("adminPendingTopupBadge");
+  if (badge) {
+    badge.textContent = String(pendingTopups);
+    badge.style.display = pendingTopups > 0 ? "inline-flex" : "none";
+  }
+  const dt = new Date();
+  setText("adminOverviewDate", `อัปเดตล่าสุด: ${dt.toLocaleDateString("th-TH")}`);
+}
+
 function renderAdminAll() {
   renderAdminProducts();
   renderAdminTopups();
   renderAdminOrders();
   loadSettingsToForm();
   renderHomeSettings();
+  updateAdminKpis();
 }
 
 document.addEventListener("input", e => {
@@ -1165,6 +1225,9 @@ document.addEventListener("click", async e => {
     $("#adminHome")?.classList.toggle("hidden", target !== "home");
     $("#adminMembers")?.classList.toggle("hidden", target !== "members");
     $("#adminLuckyBox")?.classList.toggle("hidden", target !== "luckybox");
+    document.getElementById("dsSidebar")?.classList.remove("open");
+    document.getElementById("dsSidebarBackdrop")?.classList.remove("open");
+    if (target === "overview") updateAdminKpis();
     if (target === "luckybox") loadAdminLuckyBox().catch(err=>toast(err.message));
     const titles = { products: "สินค้า / สต็อก", orders: "คำสั่งซื้อ", topups: "คำขอเติมเครดิต", members: "สมาชิก & เครดิต", luckybox: "กล่องสุ่ม", home: "ตกแต่งหน้าหลัก", settings: "ตั้งค่าร้าน / QR / โลโก้" };
     if ($("#adminCurrentPageTitle")) $("#adminCurrentPageTitle").textContent = titles[target] || "จัดการร้าน";
@@ -2311,29 +2374,3 @@ document.addEventListener("change", async e => {
 });
 
 $("#luckyBoxSelect")?.addEventListener("change", e => { selectedLuckyBoxId=e.target.value; loadAdminLuckyBox().catch(err=>toast(err.message)); });
-
-
-document.addEventListener("click", e => {
-  const jump = e.target.closest("[data-admin-jump]");
-  if (!jump) return;
-  const target = jump.dataset.adminJump;
-  const tabBtn = document.querySelector(`#adminModal [data-admin-tab="${target}"]`);
-  if (tabBtn) tabBtn.click();
-});
-function updateAdminKpis(){
-  const products = Array.isArray(state.products) ? state.products : [];
-  const orders = Array.isArray(state.orders) ? state.orders : [];
-  const topups = Array.isArray(state.topups) ? state.topups : [];
-  const stockSum = products.reduce((sum, p) => sum + Number(p.stock || p.qty || 0), 0);
-  const pending = topups.filter(t => String(t.status || "").includes("รอ")).length;
-  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
-  setText("adminKpiProducts", products.length);
-  setText("adminKpiStock", stockSum);
-  setText("adminKpiOrders", orders.length);
-  setText("adminKpiTopups", topups.length);
-  setText("adminKpiPendingTopups", pending);
-  const dbSrc = document.getElementById("adminDbStatus")?.textContent || "ฐานข้อมูล D1: พร้อมใช้งาน";
-  setText("adminOverviewDbStatus", dbSrc);
-  const badge = document.getElementById("adminPendingTopupBadge");
-  if (badge){ badge.textContent = String(pending); badge.style.display = pending ? "inline-flex" : "none"; }
-}

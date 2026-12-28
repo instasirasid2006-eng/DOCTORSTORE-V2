@@ -276,51 +276,190 @@
     </div>
   </main>
 
-  <main class="admin-dashboard hidden" id="adminModal" role="main">
-    <header class="admin-dashboard-head"><div><small>DOCTORSTORE / STORE MANAGEMENT</small><h1>ระบบจัดการร้าน</h1><p id="adminDbStatus">ฐานข้อมูล D1: กำลังตรวจสอบ...</p></div><div class="admin-head-actions"><button class="btn btn-ghost" id="adminViewStore" type="button">ดูหน้าร้าน</button><button class="btn btn-ghost" id="adminLogoutBtn" type="button">ออกจากระบบ</button></div></header>
-    <div class="feature-body">
-      <div class="admin-warning">จัดการสินค้า คำสั่งซื้อ เครดิต สมาชิก และการตั้งค่าร้านจากหน้านี้ ข้อมูลจะบันทึกลง Cloudflare D1</div>
-      <div class="admin-layout">
-      <nav class="admin-tabs" aria-label="เมนูจัดการร้าน">
-        <div class="admin-nav-group"><small>ภาพรวม</small><div><button class="tab active" type="button" data-admin-tab="overview">📊 แดชบอร์ด</button></div></div>
-        <div class="admin-nav-group"><small>จัดการสินค้า</small><div><button class="tab" type="button" data-admin-tab="products">▦ สินค้า / สต็อก</button><button class="tab" type="button" data-admin-tab="luckybox">🎁 กล่องสุ่ม</button></div></div>
-        <div class="admin-nav-group"><small>รายการธุรกรรม</small><div><button class="tab" type="button" data-admin-tab="topups">＋ เติมเครดิต <span class="admin-badge-count" id="adminPendingTopupBadge">0</span></button><button class="tab" type="button" data-admin-tab="orders">▤ คำสั่งซื้อ</button></div></div>
-        <div class="admin-nav-group"><small>ลูกค้า</small><div><button class="tab" type="button" data-admin-tab="members">👤 สมาชิก & เครดิต</button></div></div>
-        <div class="admin-nav-group"><small>ตั้งค่าร้าน</small><div><button class="tab" type="button" data-admin-tab="home">▧ หน้าหลัก</button><button class="tab" type="button" data-admin-tab="settings">⚙ ตั้งค่าร้าน</button></div></div>
+  <main class="admin-dashboard ds-admin-shell hidden" id="adminModal" role="main">
+    <div class="ds-sidebar-backdrop" id="dsSidebarBackdrop"></div>
+
+    <aside class="ds-sidebar" id="dsSidebar" aria-label="เมนูผู้ดูแลระบบ">
+      <div class="ds-brand">
+        <div class="ds-brand-icon" aria-hidden="true">🎮</div>
+        <div class="ds-brand-text">
+          <div class="ds-brand-title">DoctorStore Admin</div>
+          <div class="ds-brand-sub">v2.0 LuckyBox Update</div>
+        </div>
+        <button type="button" class="ds-sidebar-close" id="dsSidebarClose" aria-label="ปิดเมนู">×</button>
+      </div>
+
+      <nav class="ds-nav admin-tabs" aria-label="เมนูจัดการร้าน">
+        <button class="ds-nav-btn tab active" type="button" data-admin-tab="overview">
+          <span class="ds-nav-ico">📊</span>
+          <span>แดชบอร์ด</span>
+        </button>
+        <button class="ds-nav-btn tab" type="button" data-admin-tab="members">
+          <span class="ds-nav-ico">👥</span>
+          <span>ผู้ใช้ / สมาชิก</span>
+        </button>
+        <button class="ds-nav-btn tab" type="button" data-admin-tab="products">
+          <span class="ds-nav-ico">🎮</span>
+          <span>สินค้า / ไอดีเกม</span>
+        </button>
+        <button class="ds-nav-btn tab" type="button" data-admin-tab="orders">
+          <span class="ds-nav-ico">📋</span>
+          <span>คำสั่งซื้อ</span>
+        </button>
+        <button class="ds-nav-btn tab ds-nav-between" type="button" data-admin-tab="topups">
+          <span class="ds-nav-label"><span class="ds-nav-ico">💰</span><span>เติมเงิน / อั่งเปา</span></span>
+          <span class="ds-nav-badge" id="adminPendingTopupBadge">0</span>
+        </button>
+        <button class="ds-nav-btn tab" type="button" data-admin-tab="luckybox">
+          <span class="ds-nav-ico">🎁</span>
+          <span>ระบบสุ่มไอดี / กล่องสุ่ม</span>
+        </button>
+        <button class="ds-nav-btn tab" type="button" data-admin-tab="home">
+          <span class="ds-nav-ico">📝</span>
+          <span>คอนเทนต์หน้าเว็บ</span>
+        </button>
+        <button class="ds-nav-btn tab" type="button" data-admin-tab="settings">
+          <span class="ds-nav-ico">⚙️</span>
+          <span>ตั้งค่าระบบ &amp; QR</span>
+        </button>
       </nav>
-      <div class="admin-content">
-      <section class="admin-panel" id="adminOverview">
-            <div class="admin-section-head">
+
+      <div class="ds-sidebar-footer">
+        <button class="ds-footer-btn" id="adminViewStore" type="button">
+          <span class="ds-nav-ico">↗</span>
+          <span>กลับหน้าเว็บ</span>
+        </button>
+        <button class="ds-footer-btn ds-footer-danger" id="adminLogoutBtn" type="button">
+          <span class="ds-nav-ico">⎋</span>
+          <span>ออกจากระบบ</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="ds-main">
+      <header class="ds-topbar">
+        <div class="ds-topbar-left">
+          <button type="button" class="ds-menu-btn" id="dsMobileMenuBtn" aria-label="เปิดเมนู">☰</button>
+          <div class="ds-status-pill">
+            <span class="ds-status-dot"></span>
+            <span id="adminDbStatus">ฐานข้อมูล D1: กำลังตรวจสอบ...</span>
+          </div>
+        </div>
+        <div class="ds-topbar-right">
+          <div class="ds-profile">
+            <div class="ds-avatar">👤</div>
+            <div class="ds-profile-meta">
+              <div class="ds-profile-name">#9999_DTS</div>
+              <div class="ds-profile-role">Admin</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="ds-content admin-content">
+        <section id="adminOverview" class="ds-page">
+          <div class="ds-page-head">
+            <div>
+              <h1>แดชบอร์ด</h1>
+              <p class="ds-page-sub">ภาพรวมข้อมูลจริงจากร้านค้าและ Cloudflare D1</p>
+            </div>
+            <span class="ds-date-pill" id="adminOverviewDate">อัปเดตล่าสุด: วันนี้</span>
+          </div>
+
+          <div class="ds-kpi-grid-6">
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-ico ds-ico-cyan">💳</div>
               <div>
-                <h3>แดชบอร์ด DoctorStore</h3>
-                <p class="muted">ภาพรวมข้อมูลจริงจากร้านค้าและ Cloudflare D1</p>
-              </div>
-              <span class="admin-live-pill">● เชื่อมต่อระบบร้าน</span>
-            </div>
-            <div class="admin-kpi-grid">
-              <div class="admin-kpi-card"><span>สินค้าในร้าน</span><strong id="adminKpiProducts">0</strong><small class="muted">รายการสินค้า</small></div>
-              <div class="admin-kpi-card"><span>สต็อกสินค้ารวม</span><strong id="adminKpiStock">0</strong><small class="muted">ชิ้นที่มีในสต็อก</small></div>
-              <div class="admin-kpi-card"><span>คำสั่งซื้อที่โหลดล่าสุด</span><strong id="adminKpiOrders">0</strong><small class="muted">รายการในหน้าที่โหลด</small></div>
-              <div class="admin-kpi-card warn"><span>คำขอเติมเครดิตที่โหลดล่าสุด</span><strong id="adminKpiTopups">0</strong><small class="muted">สลิปรอตรวจ: <span id="adminKpiPendingTopups">0</span></small></div>
-            </div>
-            <div class="admin-overview-split">
-              <div class="admin-subcard">
-                <h4>ทางลัดจัดการร้าน</h4>
-                <div class="admin-quick-actions">
-                  <button class="btn btn-primary" type="button" data-admin-jump="products">+ เพิ่ม / แก้ไขสินค้า</button>
-                  <button class="btn btn-ghost" type="button" data-admin-jump="luckybox">🎁 ตั้งค่ากล่องสุ่ม</button>
-                  <button class="btn btn-ghost" type="button" data-admin-jump="members">👤 สมาชิกและเครดิต</button>
-                  <button class="btn btn-ghost" type="button" data-admin-jump="home">▧ ตกแต่งหน้าหลัก</button>
-                </div>
-              </div>
-              <div class="admin-subcard">
-                <h4>สถานะระบบ</h4>
-                <p id="adminOverviewDbStatus" class="admin-status-text">ฐานข้อมูล D1: กำลังตรวจสอบ...</p>
-                <p class="muted">ข้อมูลสินค้า การตั้งค่าร้าน คำสั่งซื้อ และการเติมเครดิต ใช้ระบบหลังบ้านเดิมที่เชื่อมต่อ Cloudflare Worker และ D1</p>
+                <div class="ds-kpi-label">ยอดขายที่โหลดล่าสุด</div>
+                <div class="ds-kpi-val" id="adminKpiRevenue">฿0.00</div>
               </div>
             </div>
-          </section>
-          <section id="adminProducts">
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-ico ds-ico-emerald">📈</div>
+              <div>
+                <div class="ds-kpi-label">ยอดเติมอนุมัติแล้ว</div>
+                <div class="ds-kpi-val ds-text-emerald" id="adminKpiApprovedTopup">฿0.00</div>
+              </div>
+            </div>
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-ico ds-ico-rose">💵</div>
+              <div>
+                <div class="ds-kpi-label">สินค้าในร้าน</div>
+                <div class="ds-kpi-val" id="adminKpiProducts">0 รายการ</div>
+              </div>
+            </div>
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-ico ds-ico-purple">📄</div>
+              <div>
+                <div class="ds-kpi-label">ออเดอร์ที่โหลดล่าสุด</div>
+                <div class="ds-kpi-val" id="adminKpiOrders">0 ออเดอร์</div>
+              </div>
+            </div>
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-ico ds-ico-pink">👥</div>
+              <div>
+                <div class="ds-kpi-label">สมาชิกทั้งหมด</div>
+                <div class="ds-kpi-val" id="adminKpiMembers">0 บัญชี</div>
+              </div>
+            </div>
+            <div class="ds-kpi-card">
+              <div class="ds-kpi-ico ds-ico-blue">⚡</div>
+              <div>
+                <div class="ds-kpi-label">สต็อกสินค้ารวม</div>
+                <div class="ds-kpi-val" id="adminKpiStock">0 ชิ้น</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ds-alert-grid-2">
+            <button type="button" class="ds-alert-card" data-admin-jump="topups">
+              <div class="ds-alert-ico ds-text-rose">🧾</div>
+              <div class="ds-alert-num ds-text-rose" id="adminKpiPendingTopups">0</div>
+              <div class="ds-alert-label">สลิปรอตรวจสอบ</div>
+            </button>
+            <button type="button" class="ds-alert-card" data-admin-jump="orders">
+              <div class="ds-alert-ico ds-text-amber">📦</div>
+              <div class="ds-alert-num ds-text-amber" id="adminKpiPendingOrders">0</div>
+              <div class="ds-alert-label">คำสั่งซื้อที่โหลดล่าสุด</div>
+            </button>
+          </div>
+
+          <div class="ds-card">
+            <div class="ds-card-head">
+              <div>
+                <h2>สรุประบบร้าน DoctorStore</h2>
+                <p class="ds-page-sub">ข้อมูลจริงจาก Cloudflare Worker + D1 — กดทางลัดเพื่อจัดการทันที</p>
+              </div>
+            </div>
+            <div class="ds-mini-grid-4">
+              <div class="ds-mini-box">
+                <span>เครดิตสะสมในระบบ</span>
+                <strong class="ds-text-cyan" id="adminKpiCredits">฿0.00</strong>
+              </div>
+              <div class="ds-mini-box">
+                <span>คำขอเติมเครดิตทั้งหมด</span>
+                <strong class="ds-text-amber" id="adminKpiTopups">0</strong>
+              </div>
+              <div class="ds-mini-box">
+                <span>สินค้าพร้อมขาย</span>
+                <strong class="ds-text-emerald" id="adminKpiInStockProducts">0</strong>
+              </div>
+              <div class="ds-mini-box">
+                <span>ฐานข้อมูล</span>
+                <strong class="ds-text-rose" id="adminKpiDbShort">D1 Ready</strong>
+              </div>
+            </div>
+            <div class="ds-quick-actions">
+              <button type="button" class="btn btn-primary" data-admin-jump="products">+ เพิ่ม / แก้ไขสินค้า</button>
+              <button type="button" class="btn btn-ghost" data-admin-jump="luckybox">🎁 จัดการกล่องสุ่ม</button>
+              <button type="button" class="btn btn-ghost" data-admin-jump="topups">💰 ตรวจสลิป / เติมเงิน</button>
+              <button type="button" class="btn btn-ghost" data-admin-jump="members">👥 สมาชิก &amp; เครดิต</button>
+              <button type="button" class="btn btn-ghost" data-admin-jump="home">📝 แก้ไขหน้าเว็บ</button>
+            </div>
+          </div>
+        </section>
+        
+      <section id="adminProducts" class="hidden">
         <h3>เพิ่มสินค้า / แก้ไขสินค้า</h3>
         <div class="admin-form">
           <input id="adminName" placeholder="ชื่อสินค้า">
@@ -456,7 +595,10 @@
           <button class="btn btn-primary" type="button" id="saveHomeSettings">บันทึกการตกแต่งหน้าหลัก</button>
         </div>
       </section>
-      </div>
+      
+      
+    
+  
       </div>
     </div>
   </main>
