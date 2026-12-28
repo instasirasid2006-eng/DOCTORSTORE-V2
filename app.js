@@ -254,6 +254,9 @@ function renderCart() {
 
 function openLayer(el) {
   if (!el) return;
+  // บัญชีสมาชิกแบบ Popup ใช้เฉพาะตอนยังไม่ได้เข้าสู่ระบบเท่านั้น
+  // สมาชิกที่เข้าสู่ระบบแล้วให้ใช้หน้าโปรไฟล์/บัญชีแทน
+  if (el.id === "accountModal" && memberUser) return;
   $("#overlay")?.classList.add("show");
   el.classList.add("open");
 }
@@ -634,8 +637,9 @@ $("#memberSubmit")?.addEventListener("click", async () => {
     if (message) message.textContent = "";
     updateMemberPanel();
     renderProfile();
-    // ปิดหน้าต่างเข้าสู่ระบบ/สมัครสมาชิกทันทีเมื่อยืนยันตัวตนสำเร็จ
     closeLayers();
+    $("#accountModal")?.classList.remove("open");
+    $("#overlay")?.classList.remove("show");
     toast(wasRegister ? "สมัครสมาชิกสำเร็จ ยินดีต้อนรับ" : "เข้าสู่ระบบสำเร็จ ยินดีต้อนรับกลับมา");
   } catch (error) { if (message) message.textContent = error.message; }
 });
