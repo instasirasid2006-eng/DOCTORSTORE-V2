@@ -3556,3 +3556,64 @@ body.admin-page-active .admin-sidebar-collapsed .ds-nav-btn[data-admin-tab="sett
 .member-order-content[hidden] { display:none !important; }
 .lucky-image-empty { padding:28px; color:var(--muted); font-size:14px; text-align:center; }
 .product-page-visual.image-load-failed::after { content:"รูปกล่องสุ่มโหลดไม่สำเร็จ กรุณาอัปโหลดรูปใหม่ในหลังบ้าน"; display:block; padding:20px; color:var(--muted); text-align:center; }
+
+/* =========================================================
+   DoctorStore Admin — Move ☰ menu toggle to top & fix Settings text wrap
+   ========================================================= */
+body.admin-page-active .ds-menu-toggle-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 11px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 44px !important;
+  padding: 10px 14px !important;
+  margin-bottom: 4px !important;
+  border-radius: 12px !important;
+  background: #131d33 !important;
+  border: 1px solid #1e2c4a !important;
+  color: #e2e8f0 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  text-align: left !important;
+}
+body.admin-page-active .ds-menu-toggle-row:hover {
+  background: #1a2744 !important;
+  border-color: #2d426e !important;
+}
+body.admin-page-active .admin-sidebar-collapsed .ds-menu-toggle-row {
+  justify-content: center !important;
+  padding: 10px 8px !important;
+}
+body.admin-page-active .admin-sidebar-collapsed .ds-menu-toggle-row > span:not(.ds-nav-ico) {
+  display: none !important;
+}
+
+/* Fix gear / settings button text wrapping vertically */
+body.admin-page-active .ds-nav-btn[data-admin-tab="settings"] {
+  min-width: 0 !important;
+  width: 100% !important;
+  overflow: hidden !important;
+}
+body.admin-page-active .ds-nav-btn[data-admin-tab="settings"] .ds-nav-label {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+body.admin-page-active .ds-nav-btn[data-admin-tab="settings"] .ds-nav-label > span:last-child {
+  display: inline !important;
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: keep-all !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
