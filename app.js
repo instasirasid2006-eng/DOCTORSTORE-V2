@@ -634,7 +634,9 @@ $("#memberSubmit")?.addEventListener("click", async () => {
     if (message) message.textContent = "";
     updateMemberPanel();
     renderProfile();
-    toast(wasRegister ? "สมัครสมาชิกสำเร็จ" : "เข้าสู่ระบบสำเร็จ");
+    // ปิดหน้าต่างเข้าสู่ระบบ/สมัครสมาชิกทันทีเมื่อยืนยันตัวตนสำเร็จ
+    closeLayers();
+    toast(wasRegister ? "สมัครสมาชิกสำเร็จ ยินดีต้อนรับ" : "เข้าสู่ระบบสำเร็จ ยินดีต้อนรับกลับมา");
   } catch (error) { if (message) message.textContent = error.message; }
 });
 async function logoutMember() {
