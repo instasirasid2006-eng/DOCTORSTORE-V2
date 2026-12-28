@@ -3186,3 +3186,231 @@ body.admin-page-active .ds-nav-badge {
     width: 100% !important;
   }
 }
+
+/* =========================================================
+   DoctorStore Admin v5 — Modern Inner Menu UI (All Sections)
+   ========================================================= */
+
+/* Section headings & subtitles */
+body.admin-page-active .ds-content section:not(#adminOverview) > h3,
+body.admin-page-active .ds-content .ds-settings-topups > h3 {
+  margin: 0 0 6px !important;
+  font-size: 20px !important;
+  font-weight: 600 !important;
+  color: #f8fafc !important;
+  letter-spacing: -0.01em;
+}
+body.admin-page-active .ds-content section:not(#adminOverview) > p.muted,
+body.admin-page-active .ds-content .muted {
+  color: #94a3b8 !important;
+  font-size: 13px !important;
+  margin: 0 0 16px !important;
+}
+body.admin-page-active .ds-content code {
+  background: rgba(6, 182, 212, 0.14) !important;
+  color: #22d3ee !important;
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+/* Modern Form Grid & Inputs inside every inner section */
+body.admin-page-active .ds-content .admin-form {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  background: rgba(11, 17, 32, 0.7) !important;
+  border: 1px solid rgba(51, 75, 117, 0.4) !important;
+  border-radius: 14px !important;
+  padding: 18px !important;
+  margin-bottom: 18px !important;
+}
+body.admin-page-active .ds-content .admin-form .admin-span-2 {
+  grid-column: 1 / -1 !important;
+}
+body.admin-page-active .ds-content .admin-form h3 {
+  margin: 8px 0 0 !important;
+  padding-top: 12px !important;
+  border-top: 1px solid rgba(51, 75, 117, 0.35);
+  font-size: 15px !important;
+  color: #e2e8f0 !important;
+}
+body.admin-page-active .ds-content input,
+body.admin-page-active .ds-content select,
+body.admin-page-active .ds-content textarea {
+  width: 100%;
+  background: #0b1120 !important;
+  border: 1px solid rgba(51, 75, 117, 0.65) !important;
+  color: #f8fafc !important;
+  border-radius: 10px !important;
+  padding: 11px 14px !important;
+  font-size: 13.5px !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+body.admin-page-active .ds-content input::placeholder,
+body.admin-page-active .ds-content textarea::placeholder {
+  color: #64748b !important;
+}
+body.admin-page-active .ds-content input:focus,
+body.admin-page-active .ds-content select:focus,
+body.admin-page-active .ds-content textarea:focus {
+  border-color: #22d3ee !important;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15) !important;
+  outline: none !important;
+}
+body.admin-page-active .ds-content textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+/* Quick Stats inside Members */
+body.admin-page-active .admin-quick-stats {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important;
+  gap: 12px !important;
+  margin-bottom: 18px !important;
+}
+body.admin-page-active .admin-stat-card {
+  background: linear-gradient(180deg, rgba(17, 26, 46, 0.96) 0%, rgba(12, 19, 34, 0.98) 100%) !important;
+  border: 1px solid rgba(51, 75, 117, 0.45) !important;
+  border-radius: 14px !important;
+  padding: 14px 16px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+body.admin-page-active .admin-stat-card small {
+  color: #94a3b8 !important;
+  font-size: 12px !important;
+}
+body.admin-page-active .admin-stat-card b {
+  color: #22d3ee !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+}
+
+/* Modern Item Cards / Lists for Products, Orders, Topups, Members */
+body.admin-page-active .ds-content .admin-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  margin-top: 12px !important;
+}
+body.admin-page-active .ds-content .admin-item,
+body.admin-page-active .ds-content .admin-row,
+body.admin-page-active .ds-content .admin-card,
+body.admin-page-active .ds-content .member-card,
+body.admin-page-active .ds-content .topup-item,
+body.admin-page-active .ds-content .order-item {
+  background: rgba(11, 17, 32, 0.88) !important;
+  border: 1px solid rgba(51, 75, 117, 0.45) !important;
+  border-radius: 12px !important;
+  padding: 14px 16px !important;
+  color: #e2e8f0 !important;
+  transition: border-color 0.16s ease, background 0.16s ease !important;
+}
+body.admin-page-active .ds-content .admin-item:hover,
+body.admin-page-active .ds-content .admin-row:hover,
+body.admin-page-active .ds-content .admin-card:hover {
+  border-color: rgba(34, 211, 238, 0.45) !important;
+  background: rgba(19, 29, 51, 0.92) !important;
+}
+
+/* Modern LuckyBox Manager controls */
+body.admin-page-active .ds-content .lb-help {
+  background: rgba(6, 182, 212, 0.08) !important;
+  border: 1px solid rgba(34, 211, 238, 0.28) !important;
+  border-radius: 12px !important;
+  padding: 14px 16px !important;
+  margin-bottom: 16px !important;
+  color: #cbd5e1 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+body.admin-page-active .ds-content .lb-help b {
+  color: #22d3ee !important;
+  font-size: 13.5px;
+}
+body.admin-page-active .ds-content .lb-help small {
+  color: #94a3b8 !important;
+}
+body.admin-page-active .ds-content .lb-toolbar {
+  background: rgba(11, 17, 32, 0.72) !important;
+  border: 1px solid rgba(51, 75, 117, 0.42) !important;
+  border-radius: 12px !important;
+  padding: 14px 16px !important;
+  margin-bottom: 16px !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+body.admin-page-active .ds-content .lb-prize-row,
+body.admin-page-active .ds-content .lb-box-card {
+  background: rgba(11, 17, 32, 0.85) !important;
+  border: 1px solid rgba(51, 75, 117, 0.42) !important;
+  border-radius: 12px !important;
+  padding: 14px !important;
+  margin-bottom: 10px !important;
+}
+
+/* Tables inside admin */
+body.admin-page-active .ds-content table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(11, 17, 32, 0.75);
+  border: 1px solid rgba(51, 75, 117, 0.42);
+  border-radius: 12px;
+  overflow: hidden;
+}
+body.admin-page-active .ds-content thead th {
+  background: rgba(15, 23, 42, 0.95) !important;
+  color: #94a3b8 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 12px 14px !important;
+  border-bottom: 1px solid #1e293b !important;
+  text-align: left;
+}
+body.admin-page-active .ds-content tbody td {
+  padding: 12px 14px !important;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.7) !important;
+  color: #e2e8f0 !important;
+  font-size: 13px !important;
+}
+body.admin-page-active .ds-content tbody tr:hover {
+  background: rgba(19, 29, 51, 0.65) !important;
+}
+
+/* Pagination */
+body.admin-page-active .ds-content .admin-pagination {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin-top: 16px !important;
+  align-items: center;
+}
+body.admin-page-active .ds-content .admin-pagination button {
+  background: #131d33 !important;
+  border: 1px solid #334155 !important;
+  color: #e2e8f0 !important;
+  border-radius: 8px !important;
+  padding: 6px 12px !important;
+  font-size: 12.5px !important;
+  cursor: pointer;
+}
+body.admin-page-active .ds-content .admin-pagination button.active,
+body.admin-page-active .ds-content .admin-pagination button:hover {
+  background: rgba(6, 182, 212, 0.2) !important;
+  border-color: #22d3ee !important;
+  color: #22d3ee !important;
+}
+
+/* Responsive forms */
+@media (max-width: 768px) {
+  body.admin-page-active .ds-content .admin-form {
+    grid-template-columns: 1fr !important;
+  }
+}
