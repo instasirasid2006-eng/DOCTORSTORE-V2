@@ -215,7 +215,7 @@ function renderLuckyBoxCard() {
   const b = luckyBoxPublic;
   const cartIcon = luckyCartGraphic();
   return `<article class="product-card lucky-box-card">
-    <button class="product-visual" data-lucky-detail="1"><span class="product-badge">LUCKY BOX</span><span class="product-stock">${b.isActive ? "● พร้อมเล่น" : "● ปิดกล่อง"} · ${b.remainingPrizes} รางวัลคงเหลือ</span><span class="product-placeholder lucky-cart-placeholder">${cartIcon}</span></button>
+    <button class="product-visual" data-lucky-detail="1"><span class="product-badge">LUCKY BOX</span><span class="product-stock">${b.isActive ? "● พร้อมเล่น" : "● ปิดกล่อง"} · ${b.remainingPrizes} รางวัลคงเหลือ</span>${b.imageUrl ? `<img class="lucky-box-card-image" src="${escapeHtml(b.imageUrl)}" alt="${escapeHtml(b.name)}" loading="lazy">` : `<span class="product-placeholder lucky-cart-placeholder">${cartIcon}</span>`}</button>
     <div class="product-info"><div class="product-meta"><span>DOCTORSTORE</span><span>กล่องสุ่ม</span></div><h3>${escapeHtml(b.name)}</h3><p>${escapeHtml(b.description || "กล่องสุ่มลุ้นรับรางวัลจาก DoctorStore")}</p><div class="product-bottom"><div class="price">${money(b.price)} <small>/ ครั้ง</small></div><button class="add-btn" data-lucky-detail="1" ${!b.isActive || b.remainingPrizes<=0 || b.roundsRemaining<=0 ? "disabled" : ""}>ดูสินค้า ${cartIcon}</button></div></div>
   </article>`;
 }
@@ -228,9 +228,8 @@ function showLuckyBoxDetail() {
   if (!page || !content) return;
   document.body.classList.add("product-page-active");
   $("#productPageCrumb").textContent = b.name;
-  const prizes = (b.prizes || []).map(p => `<div class="product-order-row lb-public-prize">${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}">` : ""}<span>${escapeHtml(p.name)} (${escapeHtml(p.prize_type)})</span><b>${Number(p.remaining_quantity)} / ${Number(p.total_quantity)}</b></div>`).join("");
   const canDraw = !!b.isActive && b.remainingPrizes > 0 && b.roundsRemaining > 0;
-  content.innerHTML = `<div class="product-page-visual"><div class="product-placeholder lucky-cart-placeholder">${luckyCartGraphic()}</div></div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / LUCKY BOX</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><h3>รายการรางวัลคงเหลือ</h3>${prizes || "<p>ไม่มีรางวัลคงเหลือ</p>"}</div><div class="product-order-summary lucky-quantity-panel"><h3>เลือกจำนวนครั้งที่ต้องการสุ่ม</h3><div class="lucky-quantity-control"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="-1" aria-label="ลดจำนวน">−</button><input id="luckyDrawQuantity" type="number" min="1" max="20" step="1" value="1" inputmode="numeric" aria-label="จำนวนครั้งที่สุ่ม"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="1" aria-label="เพิ่มจำนวน">+</button></div><label class="lucky-quantity-total" for="luckyDrawQuantity">ยอดรวม <strong id="luckyDrawTotal">${money(b.price)}</strong></label><small class="muted">เลือกได้ 1–20 ครั้งต่อคำขอ ระบบจะคิดเครดิตตามจำนวนครั้งที่เลือก</small></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!canDraw ? "disabled" : ""}>สุ่ม Lucky Box (${money(b.price)})</button></section>`;
+  content.innerHTML = `<div class="product-page-visual">${b.imageUrl ? `<img class="lucky-box-detail-image" src="${escapeHtml(b.imageUrl)}" alt="${escapeHtml(b.name)}">` : `<div class="product-placeholder lucky-cart-placeholder">${luckyCartGraphic()}</div>`}</div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / LUCKY BOX</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือรวม</span><b>${b.remainingPrizes} ชิ้น</b></div></div><div class="product-order-summary lucky-quantity-panel"><h3>เลือกจำนวนครั้งที่ต้องการสุ่ม</h3><div class="lucky-quantity-control"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="-1" aria-label="ลดจำนวน">−</button><input id="luckyDrawQuantity" type="number" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="จำนวนครั้งที่สุ่ม"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="1" aria-label="เพิ่มจำนวน">+</button></div><label class="lucky-quantity-total" for="luckyDrawQuantity">ยอดรวม <strong id="luckyDrawTotal">${money(b.price)}</strong></label><small class="muted">เลือกได้ 1–100 ครั้งต่อคำขอ ระบบจะคิดเครดิตตามจำนวนครั้งที่เลือก</small></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!canDraw ? "disabled" : ""}>สุ่ม Lucky Box (${money(b.price)})</button></section>`;
   updateLuckyDrawTotal();
 }
 
@@ -257,7 +256,7 @@ function showLuckyRewardNotices(draws = []) {
 function updateLuckyDrawTotal() {
   const input = $("#luckyDrawQuantity");
   if (!input || !luckyBoxPublic) return;
-  const quantity = Math.min(20, Math.max(1, Math.floor(Number(input.value) || 1)));
+  const quantity = Math.min(100, Math.max(1, Math.floor(Number(input.value) || 1)));
   input.value = String(quantity);
   const total = $("#luckyDrawTotal");
   if (total) total.textContent = money(quantity * Number(luckyBoxPublic.price || 0));
@@ -267,7 +266,7 @@ async function drawLuckyBox(button) {
   if (!memberUser) { openMemberModal("login"); return; }
   if (!luckyBoxPublic) return toast("ไม่พบกล่องสุ่ม");
   const quantityInput = $("#luckyDrawQuantity");
-  const quantity = Math.min(20, Math.max(1, Math.floor(Number(quantityInput?.value) || 1)));
+  const quantity = Math.min(100, Math.max(1, Math.floor(Number(quantityInput?.value) || 1)));
   const totalCost = quantity * Number(luckyBoxPublic.price || 0);
   if (quantity > Number(luckyBoxPublic.roundsRemaining || 0)) return toast("จำนวนรอบที่เลือกเกินรอบที่กล่องเหลือ");
   if (Number(balance || 0) < totalCost) return toast("เครดิตไม่เพียงพอ กรุณาเติมเครดิตก่อนสุ่ม");
@@ -1090,7 +1089,7 @@ document.addEventListener("click", async e => {
   if (luckyQtyStep) {
     const input = $("#luckyDrawQuantity");
     if (input) {
-      input.value = String(Math.min(20, Math.max(1, (Number(input.value) || 1) + Number(luckyQtyStep.dataset.luckyQtyStep || 0))));
+      input.value = String(Math.min(100, Math.max(1, (Number(input.value) || 1) + Number(luckyQtyStep.dataset.luckyQtyStep || 0))));
       updateLuckyDrawTotal();
     }
   }
