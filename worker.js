@@ -233,6 +233,178 @@ async function api(request, env, url) {
     return json({ data });
   }
 
+  // Lucky Box public configuration and live stock.
+  if (path === "/api/lucky-box" && method === "GET") {
+    const box = await db.prepare("SELECT * FROM lucky_boxes WHERE is_active=1 ORDER BY created_at LIMIT 1").first();
+    if (!box) return json({ box: null, prizes: [], remainingPrizes: 0 });
+    const rows = await db.prepare("SELECT id,name,description,image_url,prize_type,draw_mode,total_quantity,remaining_quantity,rate_percent,guaranteed_round,sort_order FROM lucky_box_prizes WHERE box_id=? ORDER BY sort_order,id").bind(box.id).all();
+    const prizes = rows.results || [];
+    return json({ box: { id: box.id, name: box.name, description: box.description, imageUrl: box.image_url, price: Number(box.price), maxRounds: Number(box.max_rounds), roundsPlayed: Number(box.rounds_played), roundsRemaining: Math.max(0, Number(box.max_rounds)-Number(box.rounds_played)), isActive: !!box.is_active }, prizes, remainingPrizes: prizes.reduce((n,p)=>n+Number(p.remaining_quantity||0),0) });
+  }
+
+  // Server-only draw. D1 batch performs the counter allocation, wallet debit,
+  // inventory decrement and history insert in one atomic transaction.
+  if (path === "/api/lucky-box/draw" && method === "POST") {
+    const session = await getSession(request, db, "member");
+    if (!session?.id) return json({ error: "กรุณาเข้าสู่ระบบก่อนสุ่ม" }, 401);
+    const body = await readBody(request);
+    const boxId = String(body?.boxId || "");
+    const requestId = String(body?.requestId || "");
+    if (!boxId || !/^[A-Za-z0-9_-]{12,100}$/.test(requestId)) return json({ error: "คำขอสุ่มไม่ถูกต้อง" }, 400);
+    const prior = await db.prepare("SELECT * FROM lucky_box_draws WHERE request_id=? AND user_id=?").bind(requestId, session.id).first();
+    if (prior) return json({ ok: true, replay: true, draw: { id: prior.id, round: prior.round_number, prizeName: prior.prize_name, prizeType: prior.prize_type, price: Number(prior.price) } });
+
+    // Retry on a concurrent global-counter claim. A request key prevents duplicate billing.
+    for (let attempt=0; attempt<5; attempt++) {
+      const box = await db.prepare("SELECT * FROM lucky_boxes WHERE id=?").bind(boxId).first();
+      if (!box || !box.is_active) return json({ error: "กล่องสุ่มปิดให้บริการแล้ว" }, 409);
+      const currentRound = Number(box.rounds_played);
+      const nextRound = currentRound + 1;
+      if (nextRound > Number(box.max_rounds)) return json({ error: "กล่องสุ่มครบจำนวนรอบแล้ว" }, 409);
+      const prizesResult = await db.prepare("SELECT * FROM lucky_box_prizes WHERE box_id=? AND remaining_quantity>0 ORDER BY sort_order,id").bind(boxId).all();
+      const available = prizesResult.results || [];
+      if (!available.length) {
+        await db.prepare("UPDATE lucky_boxes SET is_active=0,updated_at=? WHERE id=?").bind(new Date().toISOString(),boxId).run();
+        return json({ error: "รางวัลหมดแล้ว กล่องสุ่มถูกปิดอัตโนมัติ" }, 409);
+      }
+      const due = available.filter(p => p.draw_mode === "guaranteed" && Number(p.guaranteed_round) === nextRound);
+      if (due.length > 1) return json({ error: "ตั้งค่ารอบการันตีซ้ำกัน กรุณาให้แอดมินแก้ไข" }, 409);
+      let selected = due[0] || null;
+      if (!selected) {
+        const candidates = available.filter(p => p.draw_mode === "rate" && Number(p.remaining_quantity)>0);
+        const totalRate = candidates.reduce((n,p)=>n+Number(p.rate_percent),0);
+        if (totalRate > 0) {
+          const random = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 * 100;
+          let cursor = 0;
+          for (const prize of candidates) { cursor += Number(prize.rate_percent); if (random < cursor) { selected = prize; break; } }
+        }
+        // Ensure all configured prize inventory can be awarded by the final round.
+        // Guaranteed rounds are reserved; rate prizes are forced only when remaining
+        // free rounds are no more than the remaining rate-prize quantity.
+        if (!selected && candidates.length) {
+          const rateRemaining = candidates.reduce((n,p)=>n+Number(p.remaining_quantity),0);
+          const pendingGuarantees = available.filter(p=>p.draw_mode==="guaranteed" && Number(p.guaranteed_round)>nextRound).length;
+          const freeRoundsIncludingThis = Number(box.max_rounds)-nextRound+1-pendingGuarantees;
+          if (freeRoundsIncludingThis>0 && rateRemaining>=freeRoundsIncludingThis) {
+            const weighted = candidates.filter(p=>Number(p.rate_percent)>0);
+            const pool = weighted.length ? weighted : candidates;
+            const total = pool.reduce((n,p)=>n+(Number(p.rate_percent)>0?Number(p.rate_percent):1),0);
+            let pick = crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*total;
+            for (const prize of pool) { pick -= Number(prize.rate_percent)>0?Number(prize.rate_percent):1; if (pick<0) { selected=prize; break; } }
+            selected ||= pool[pool.length-1];
+          }
+        }
+      }
+      // If no weighted prize is selected, this round is a compensation/blank result.
+      const prizeName = selected ? selected.name : "เกลือ";
+      const prizeType = selected ? selected.prize_type : "salt";
+      const drawId = crypto.randomUUID();
+      const now = new Date().toISOString();
+      const walletTxId = crypto.randomUUID();
+      const hasPrizeGuard = selected ? " AND EXISTS (SELECT 1 FROM lucky_box_prizes WHERE id=? AND box_id=? AND remaining_quantity>0)" : "";
+      const counterStmt = db.prepare(`UPDATE lucky_boxes SET rounds_played=rounds_played+1, updated_at=? WHERE id=? AND rounds_played=? AND is_active=1 AND rounds_played<max_rounds AND EXISTS (SELECT 1 FROM wallet_accounts WHERE user_id=? AND balance>=?)${hasPrizeGuard}`)
+        .bind(...[now,boxId,currentRound,session.id,Number(box.price),...(selected?[selected.id,boxId]:[])]);
+      const statements = [counterStmt,
+        db.prepare("UPDATE wallet_accounts SET balance=balance-?,updated_at=? WHERE user_id=? AND balance>=? AND EXISTS (SELECT 1 FROM lucky_boxes WHERE id=? AND rounds_played=?)").bind(Number(box.price),now,session.id,Number(box.price),boxId,nextRound)
+      ];
+      if (selected) statements.push(db.prepare("UPDATE lucky_box_prizes SET remaining_quantity=remaining_quantity-1,updated_at=? WHERE id=? AND remaining_quantity>0 AND EXISTS (SELECT 1 FROM lucky_boxes WHERE id=? AND rounds_played=?)").bind(now,selected.id,boxId,nextRound));
+      statements.push(db.prepare("INSERT INTO lucky_box_draws (id,request_id,box_id,user_id,round_number,prize_id,prize_name,prize_type,price,created_at) SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM lucky_boxes WHERE id=? AND rounds_played=?)")
+        .bind(drawId,requestId,boxId,session.id,nextRound,selected?.id||null,prizeName,prizeType,Number(box.price),now,boxId,nextRound));
+      statements.push(db.prepare("INSERT INTO wallet_transactions (id,user_id,topup_id,amount,type,created_at) SELECT ?,?,NULL,?,'lucky_box',? WHERE EXISTS (SELECT 1 FROM lucky_box_draws WHERE id=? AND request_id=?)")
+        .bind(walletTxId,session.id,-Number(box.price),now,drawId,requestId));
+      const results = await db.batch(statements);
+      if (Number(results?.[0]?.meta?.changes || 0) === 0) {
+        const replay = await db.prepare("SELECT * FROM lucky_box_draws WHERE request_id=? AND user_id=?").bind(requestId,session.id).first();
+        if (replay) return json({ ok:true,replay:true,draw:{id:replay.id,round:replay.round_number,prizeName:replay.prize_name,prizeType:replay.prize_type,price:Number(replay.price)} });
+        const fresh = await db.prepare("SELECT rounds_played,is_active FROM lucky_boxes WHERE id=?").bind(boxId).first();
+        if (!fresh?.is_active || Number(fresh?.rounds_played||0)>=Number(box.max_rounds)) return json({error:"กล่องสุ่มปิดหรือครบจำนวนรอบแล้ว"},409);
+        continue;
+      }
+      const updated = await db.prepare("SELECT balance FROM wallet_accounts WHERE user_id=?").bind(session.id).first();
+      const remaining = await db.prepare("SELECT COALESCE(SUM(remaining_quantity),0) AS n FROM lucky_box_prizes WHERE box_id=?").bind(boxId).first();
+      const shouldClose = Number(remaining?.n||0)===0 || nextRound>=Number(box.max_rounds);
+      if (shouldClose) await db.prepare("UPDATE lucky_boxes SET is_active=0,updated_at=? WHERE id=?").bind(new Date().toISOString(),boxId).run();
+      return json({ ok:true, draw:{id:drawId,round:nextRound,prizeName,prizeType,price:Number(box.price)}, balance:Number(updated?.balance||0), remainingPrizes:Number(remaining?.n||0), closed:shouldClose },201);
+    }
+    return json({ error: "มีผู้เล่นกำลังสุ่มพร้อมกัน กรุณากดอีกครั้ง" }, 409);
+  }
+
+  // Admin Lucky Box management.
+  if (path === "/api/admin/lucky-box" && method === "GET") {
+    const admin = await getSession(request, db, "admin");
+    if (!admin) return json({ error: "กรุณาเข้าสู่ระบบผู้ดูแล" },401);
+    const boxes = await db.prepare("SELECT * FROM lucky_boxes ORDER BY created_at DESC").all();
+    const result = [];
+    for (const box of boxes.results || []) {
+      const prizes = await db.prepare("SELECT * FROM lucky_box_prizes WHERE box_id=? ORDER BY sort_order,id").bind(box.id).all();
+      result.push({ ...box, prizes: prizes.results || [] });
+    }
+    const draws = await db.prepare("SELECT d.*,u.username,u.member_code FROM lucky_box_draws d JOIN users u ON u.id=d.user_id ORDER BY d.created_at DESC LIMIT 300").all();
+    return json({ boxes: result, draws: draws.results || [] });
+  }
+  const luckyBoxDelete = path.match(/^\/api\/admin\/lucky-box\/([A-Za-z0-9_-]+)$/);
+  if (luckyBoxDelete && method === "DELETE") {
+    const admin = await getSession(request, db, "admin");
+    if (!admin) return json({ error: "กรุณาเข้าสู่ระบบผู้ดูแล" },401);
+    const id = decodeURIComponent(luckyBoxDelete[1]);
+    const used = await db.prepare("SELECT COUNT(*) AS n FROM lucky_box_draws WHERE box_id=?").bind(id).first();
+    if (Number(used?.n||0)>0) return json({error:"กล่องนี้มีประวัติการสุ่มแล้ว จึงลบไม่ได้เพื่อรักษาประวัติการเงินและรางวัล กรุณาปิดกล่องแทน"},409);
+    await db.prepare("DELETE FROM lucky_boxes WHERE id=?").bind(id).run();
+    return json({ok:true});
+  }
+
+  if (path === "/api/admin/lucky-box" && method === "PUT") {
+    const admin = await getSession(request, db, "admin");
+    if (!admin) return json({ error: "กรุณาเข้าสู่ระบบผู้ดูแล" },401);
+    const body = await readBody(request);
+    const box = body?.box;
+    if (!box || !String(box.name||"").trim() || !Number.isFinite(Number(box.price)) || Number(box.price)<0 || !Number.isInteger(Number(box.maxRounds)) || Number(box.maxRounds)<1 || !Array.isArray(box.prizes)) return json({error:"ข้อมูลกล่องสุ่มไม่ถูกต้อง"},400);
+    const id = String(box.id || crypto.randomUUID());
+    const old = await db.prepare("SELECT rounds_played FROM lucky_boxes WHERE id=?").bind(id).first();
+    const played = Number(old?.rounds_played||0);
+    if (Number(box.maxRounds)<played) return json({error:"จำนวนรอบสูงสุดต้องไม่น้อยกว่ารอบที่สุ่มไปแล้ว"},400);
+    const now = new Date().toISOString();
+    const prizes = box.prizes;
+    const seen = new Set();
+    const totalPrizeQuantity = prizes.reduce((sum,p)=>sum+Number(p.quantity||0),0);
+    if (totalPrizeQuantity > Number(box.maxRounds)) return json({error:"จำนวนรางวัลรวมต้องไม่เกินจำนวนรอบสูงสุด"},400);
+    const totalRate = prizes.filter(p=>p.mode==="rate").reduce((sum,p)=>sum+Number(p.ratePercent||0),0);
+    if (totalRate > 100.000001) return json({error:"ผลรวมเรตรางวัลแบบสุ่มต้องไม่เกิน 100%"},400);
+    for (const p of prizes) {
+      if (!String(p.name||"").trim() || !Number.isInteger(Number(p.quantity)) || Number(p.quantity)<0 || !["normal","compensation","grand"].includes(p.type) || !["rate","guaranteed"].includes(p.mode) || !Number.isFinite(Number(p.ratePercent||0)) || Number(p.ratePercent||0)<0) return json({error:"ข้อมูลรางวัลไม่ถูกต้อง"},400);
+      if (p.mode==="guaranteed") {
+        const round=Number(p.guaranteedRound);
+        if (Number(p.quantity)<1 || !Number.isInteger(round) || round<=played || round>Number(box.maxRounds)) return json({error:`รอบการันตีของ ${p.name} ต้องมากกว่ารอบปัจจุบัน (${played}) และไม่เกินรอบสูงสุด`},400);
+        if (seen.has(round)) return json({error:"ห้ามกำหนดรางวัลการันตีมากกว่า 1 รายการในรอบเดียวกัน"},400);
+        seen.add(round);
+      }
+    }
+    if (box.isActive) await db.prepare("UPDATE lucky_boxes SET is_active=0,updated_at=? WHERE id<>?").bind(now,id).run();
+    await db.prepare("INSERT INTO lucky_boxes (id,name,description,image_url,price,max_rounds,rounds_played,is_active,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,description=excluded.description,image_url=excluded.image_url,price=excluded.price,max_rounds=excluded.max_rounds,is_active=excluded.is_active,updated_at=excluded.updated_at")
+      .bind(id,String(box.name).trim(),String(box.description||""),String(box.imageUrl||""),Number(box.price),Number(box.maxRounds),played,box.isActive?1:0,now,now).run();
+    const existing = await db.prepare("SELECT id,remaining_quantity,total_quantity FROM lucky_box_prizes WHERE box_id=?").bind(id).all();
+    const oldMap = new Map((existing.results||[]).map(p=>[p.id,p]));
+    const incomingIds = new Set(prizes.filter(p=>p.id).map(p=>String(p.id)));
+    for (const oldPrize of oldMap.values()) {
+      if (!incomingIds.has(String(oldPrize.id)) && Number(oldPrize.total_quantity)!==Number(oldPrize.remaining_quantity)) return json({error:"ไม่สามารถลบรางวัลที่เคยออกไปแล้วได้ กรุณาคงรายการไว้และปรับจำนวนคงเหลือเป็น 0 แทน"},409);
+    }
+    for (let i=0;i<prizes.length;i++) {
+      const p=prizes[i], pid=String(p.id||crypto.randomUUID()), previous=oldMap.get(pid);
+      const oldTotal=Number(previous?.total_quantity||0), oldRemaining=Number(previous?.remaining_quantity||0);
+      const newTotal=Number(p.quantity), consumed=Math.max(0,oldTotal-oldRemaining);
+      if (previous && newTotal<consumed) return json({error:`จำนวนรวมของ ${p.name} น้อยกว่าจำนวนที่ออกไปแล้ว`},400);
+      const remaining=previous?Math.max(0,newTotal-consumed):newTotal;
+      await db.prepare("INSERT INTO lucky_box_prizes (id,box_id,name,description,image_url,prize_type,draw_mode,total_quantity,remaining_quantity,rate_percent,guaranteed_round,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,description=excluded.description,image_url=excluded.image_url,prize_type=excluded.prize_type,draw_mode=excluded.draw_mode,total_quantity=excluded.total_quantity,remaining_quantity=excluded.remaining_quantity,rate_percent=excluded.rate_percent,guaranteed_round=excluded.guaranteed_round,sort_order=excluded.sort_order,updated_at=excluded.updated_at")
+        .bind(pid,id,String(p.name).trim(),String(p.description||""),String(p.imageUrl||""),p.type,p.mode,newTotal,remaining,Number(p.ratePercent||0),p.mode==="guaranteed"?Number(p.guaranteedRound):null,i,now,now).run();
+      oldMap.delete(pid);
+    }
+    for (const removed of oldMap.values()) {
+      if (Number(removed.total_quantity)!==Number(removed.remaining_quantity)) return json({error:"ไม่สามารถลบรางวัลที่เคยออกไปแล้วได้ กรุณาปรับจำนวนคงเหลือเป็น 0 แทน"},409);
+      await db.prepare("DELETE FROM lucky_box_prizes WHERE id=?").bind(removed.id).run();
+    }
+    return json({ok:true,id});
+  }
+
   // สมัครสมาชิก
   if (path === "/api/auth/register" && method === "POST") {
     const body = await readBody(request);

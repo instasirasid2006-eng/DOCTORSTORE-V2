@@ -2371,3 +2371,8 @@ img.topup-bank-logo,
   .topup-page .topup-security-card { gap: 10px; padding: 16px 14px; border-radius: 16px; }
   .topup-page .topup-security-icon { flex-basis: 34px; width: 34px; height: 34px; }
 }
+
+/* Lucky Box pinned first product card */
+.lucky-box-card { border: 1px solid rgba(22,163,220,.42); box-shadow: 0 12px 30px rgba(17,125,180,.10); }
+.lucky-box-card .product-badge { background: linear-gradient(135deg,#087db8,#20b8e8); color:#fff; }
+#luckyBoxConfig { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; line-height: 1.5; min-height: 340px; white-space: pre; }

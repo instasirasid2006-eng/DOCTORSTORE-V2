@@ -51,3 +51,8 @@
 - Fixed the payment-method grid so TrueMoney Angpao content starts at the top instead of leaving an empty bank-transfer row.
 - Refined the four-step "วิธีสั่งซื้อสินค้า" section into the light-blue DoctorStore style shown in the supplied reference.
 - Existing account number and account holder values remain configurable from Admin > Store settings; verify the bank name and account details before accepting transfers.
+
+
+## Lucky Box
+
+Lucky Box is shown as the first product card when an active box exists. Configure it from Admin → Lucky Box after running `migration-lucky-box.sql` on the existing D1 database. See `README-CLOUDFLARE.md` for deployment and configuration instructions.
