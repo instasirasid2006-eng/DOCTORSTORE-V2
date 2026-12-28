@@ -221,6 +221,9 @@ function showLuckyBoxDetail() {
   location.hash = "lucky-box";
   const page = $("#productPage"), content = $("#productPageContent");
   if (!page || !content) return;
+  // Lucky Box uses the same full-page detail shell as ordinary products.
+  // The route class is required to reveal #productPage and hide the catalog.
+  document.body.classList.add("product-page-active");
   $("#productPageCrumb").textContent = b.name;
   const prizes = b.prizes.map(p => `<div class="product-order-row lb-public-prize">${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}">` : "🎁"}<span>${escapeHtml(p.name)} (${escapeHtml(p.prize_type)})</span><b>${Number(p.remaining_quantity)} / ${Number(p.total_quantity)}</b></div>`).join("");
   content.innerHTML = `<div class="product-page-visual">${b.imageUrl ? `<img class="image-fit-cover" src="${escapeHtml(b.imageUrl)}" alt="${escapeHtml(b.name)}">` : `<div class="product-placeholder">🎁</div>`}</div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / LUCKY BOX</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><div class="product-order-row"><span>สุ่มแล้ว</span><b>${b.roundsPlayed} / ${b.maxRounds} รอบ</b></div><h3>รายการรางวัลคงเหลือ</h3>${prizes || "<p>ไม่มีรางวัลคงเหลือ</p>"}</div><div id="luckyMemberDrawHistory" class="product-order-summary"><h3>ประวัติการสุ่มของฉัน</h3><p class="muted">เข้าสู่ระบบเพื่อดูประวัติ</p></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!b.isActive || b.remainingPrizes<=0 || b.roundsRemaining<=0 ? "disabled" : ""}>🎁 สุ่ม Lucky Box (${money(b.price)})</button><p id="luckyDrawMessage" class="muted"></p></section>`;
@@ -1910,6 +1913,8 @@ async function bootstrapStorefront() {
   renderCart();
   renderProfile();
   renderHomeSettings();
+  // Restore a directly opened/refreshed Lucky Box detail URL after its data loads.
+  if (location.hash.replace(/^#/, "") === "lucky-box") showLuckyBoxDetail();
 }
 bootstrapStorefront();
 
@@ -1962,8 +1967,10 @@ function applyPageRoute() {
   const route = location.hash.replace(/^#/, "");
   const productRoute = route.match(/^product-(\d+)$/);
   const isProductPage = !!productRoute;
-  document.body.classList.toggle("product-page-active", isProductPage);
+  const isLuckyBoxPage = route === "lucky-box";
+  document.body.classList.toggle("product-page-active", isProductPage || isLuckyBoxPage);
   if (isProductPage) renderProductPage(Number(productRoute[1]));
+  if (isLuckyBoxPage) showLuckyBoxDetail();
   const isOrdersPage = route === "order-history";
   const isAccountPage = route === "account";
   const isTopupPage = route === "topup";

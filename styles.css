@@ -2458,3 +2458,65 @@ img.topup-bank-logo,
   background:linear-gradient(100deg,#72c5e8,#3998cb);
   box-shadow:0 4px 10px rgba(57,152,203,.12);
 }
+
+/* DoctorStore How-to-order refresh: light, calm blue palette and crisp line icons. */
+#how-to-order .how-guide-card {
+  background: linear-gradient(145deg, #ffffff 0%, #f3faff 100%) !important;
+  border: 1px solid #d5e8f5 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 8px 22px rgba(35, 105, 150, .055) !important;
+  color: #20364b !important;
+}
+#how-to-order .how-guide-card:hover {
+  background: linear-gradient(145deg, #ffffff 0%, #edf8ff 100%) !important;
+  border-color: #9bd7f2 !important;
+  transform: translateY(-2px);
+}
+#how-to-order .how-guide-card .how-number {
+  background: #e8f5fc !important;
+  color: #1686b8 !important;
+  border: 1px solid #cce8f7;
+  border-radius: 10px !important;
+}
+#how-to-order .how-guide-card .step-icon {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 14px !important;
+  background: #eaf6fd !important;
+  border: 1px solid #cce8f7 !important;
+  color: #1686b8 !important;
+}
+#how-to-order .step-icon svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#how-to-order .how-guide-card h3 { color: #20364b !important; }
+#how-to-order .how-guide-card p { color: #64798c !important; }
+#how-to-order .how-guide-card a,
+#how-to-order .how-guide-card button {
+  color: #087eae !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+#how-to-order .how-link-arrow {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+#how-to-order .how-help { border-color: #dceaf3 !important; }
+#how-to-order .how-help h3 { color: #20364b !important; }
+#how-to-order .how-help p { color: #64798c !important; }
+#how-to-order .how-contact-link { box-shadow: 0 5px 14px rgba(20, 130, 180, .14); }
