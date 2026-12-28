@@ -3617,3 +3617,23 @@ body.admin-page-active .ds-nav-btn[data-admin-tab="settings"] .ds-nav-label > sp
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
+
+
+/* DoctorStore admin: vertical menu fold (keep sidebar width unchanged) */
+body.admin-page-active .ds-sidebar .ds-nav.admin-tabs {
+  flex: 0 0 auto !important;
+  overflow: visible !important;
+}
+body.admin-page-active .admin-menu-vertical-collapsed .ds-sidebar .ds-nav.admin-tabs > .ds-nav-btn.tab:not(#dsMobileMenuBtn) {
+  display: none !important;
+}
+body.admin-page-active .admin-menu-vertical-collapsed .ds-sidebar .ds-nav.admin-tabs {
+  padding-bottom: 8px !important;
+}
+body.admin-page-active .ds-nav-btn[data-admin-tab="settings"] .ds-nav-label > span:last-child {
+  color: #94a3b8 !important;
+  font-weight: 500 !important;
+}
+body.admin-page-active .ds-nav-btn[data-admin-tab="settings"].active .ds-nav-label > span:last-child {
+  color: #ffffff !important;
+}

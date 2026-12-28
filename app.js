@@ -1107,15 +1107,12 @@ async function renderAdminOrders() {
 
 document.addEventListener("click", e => {
   if (e.target.closest("#dsMobileMenuBtn")) {
+    // พับ/กางรายการเมนูในแนวตั้ง โดยไม่ย่อความกว้างแถบด้านข้าง
     const shell = document.getElementById("adminModal");
-    const sidebar = document.getElementById("dsSidebar");
-    const backdrop = document.getElementById("dsSidebarBackdrop");
-    if (window.matchMedia("(max-width: 1024px)").matches) {
-      sidebar?.classList.add("open");
-      backdrop?.classList.add("open");
-    } else {
-      shell?.classList.toggle("admin-sidebar-collapsed");
-    }
+    const button = document.getElementById("dsMobileMenuBtn");
+    const collapsed = shell?.classList.toggle("admin-menu-vertical-collapsed") || false;
+    button?.setAttribute("aria-expanded", String(!collapsed));
+    button?.setAttribute("title", collapsed ? "กางเมนู" : "พับเมนู");
   }
   if (e.target.closest("#dsSidebarClose") || e.target.closest("#dsSidebarBackdrop")) {
     document.getElementById("dsSidebar")?.classList.remove("open");
