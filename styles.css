@@ -3668,3 +3668,25 @@ body.admin-page-active .ds-brand-sub { display: none !important; }
 /* Bank logo editor preview: compact and contained */
 .bank-logo-setting-preview { display:flex; align-items:center; gap:10px; grid-column:1 / -1; padding:10px 12px; border:1px solid var(--border,rgba(140,160,190,.25)); border-radius:12px; color:var(--muted,#9aa8bb); font-size:12px; }
 .bank-logo-setting-preview img { width:38px !important; height:38px !important; max-width:38px !important; max-height:38px !important; object-fit:contain !important; border-radius:8px; background:#fff; padding:3px; }
+
+/* Bank settings: improve contrast and keep uploaded logos compact. */
+.ds-payment-minimal-form > label {
+  color: var(--text, #e8eef8) !important;
+  opacity: 1 !important;
+  font-weight: 650 !important;
+}
+.ds-payment-minimal-form input[type="text"],
+.ds-payment-minimal-form input[type="url"],
+.ds-payment-minimal-form input[type="file"] {
+  color: var(--text, #e8eef8) !important;
+}
+.ds-payment-minimal-form input[type="file"]::file-selector-button {
+  color: #fff;
+  background: #258fc5;
+  border: 0;
+  border-radius: 7px;
+  padding: 7px 11px;
+  margin-right: 10px;
+}
+.bank-logo-setting-preview { color: var(--text, #e8eef8) !important; }
+.bank-logo-setting-preview img { width: 44px !important; height: 44px !important; max-width: 44px !important; max-height: 44px !important; object-fit: contain !important; }

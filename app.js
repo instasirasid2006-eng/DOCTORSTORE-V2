@@ -991,14 +991,15 @@ function updateBankLogoSettingPreview() {
   if (!img || !wrap) return;
   const value = String(input?.value || "").trim();
   const valid = /^https?:\/\//i.test(value);
-  img.src = valid ? value : defaultSettings.bankLogo;
+  img.src = valid ? value : (settings.bankLogo && /^data:image\//i.test(settings.bankLogo) ? settings.bankLogo : defaultSettings.bankLogo);
   img.onerror = () => { img.onerror = null; img.src = defaultSettings.bankLogo; };
   wrap.classList.toggle("has-custom-logo", valid);
 }
 
 function loadSettingsToForm() {
   if ($("#settingBankName")) $("#settingBankName").value = settings.bankName || "";
-  if ($("#settingBankLogo")) $("#settingBankLogo").value = (settings.bankLogo || "").startsWith("http") ? settings.bankLogo : "";
+  if ($("#settingBankLogo")) $("#settingBankLogo").value = /^https?:\/\//i.test(settings.bankLogo || "") ? settings.bankLogo : "";
+  if ($("#settingBankLogoFile")) $("#settingBankLogoFile").value = "";
   updateBankLogoSettingPreview();
   if ($("#settingAccountName")) $("#settingAccountName").value = settings.accountName || "";
   if ($("#settingAccountNumber")) $("#settingAccountNumber").value = settings.accountNumber || "";
@@ -1504,7 +1505,24 @@ $("#clearSettingTmQr")?.addEventListener("click", () => {
   $("#settingTmQrPreviewWrap")?.classList.add("hidden");
 });
 
-$("#settingBankLogo")?.addEventListener("input", updateBankLogoSettingPreview);
+$("#settingBankLogo")?.addEventListener("input", () => {
+  if ($("#settingBankLogoFile")) $("#settingBankLogoFile").value = "";
+  updateBankLogoSettingPreview();
+});
+
+$("#settingBankLogoFile")?.addEventListener("change", e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) { toast("กรุณาเลือกไฟล์รูปภาพเท่านั้น"); e.target.value = ""; return; }
+  if (file.size > 2 * 1024 * 1024) { toast("ไฟล์โลโก้ต้องมีขนาดไม่เกิน 2 MB"); e.target.value = ""; return; }
+  readFileAsDataURL(file, dataUrl => {
+    settings = { ...settings, bankLogo: dataUrl };
+    const preview = $("#settingBankLogoPreview");
+    if (preview) preview.src = dataUrl;
+    $("#settingBankLogoPreviewWrap")?.classList.add("has-custom-logo");
+    if ($("#settingBankLogo")) $("#settingBankLogo").value = "";
+  });
+});
 
 $("#saveSettingsBtn")?.addEventListener("click", async () => {
   const logoValue = String($("#settingBankLogo")?.value || "").trim();
@@ -1516,7 +1534,7 @@ $("#saveSettingsBtn")?.addEventListener("click", async () => {
     ...settings,
     accountName: ($("#settingAccountName")?.value || "").trim(),
     bankName: ($("#settingBankName")?.value || "").trim() || defaultSettings.bankName,
-    bankLogo: ($("#settingBankLogo")?.value || "").trim() || defaultSettings.bankLogo,
+    bankLogo: ($("#settingBankLogo")?.value || "").trim() || settings.bankLogo || defaultSettings.bankLogo,
     accountNumber: ($("#settingAccountNumber")?.value || "").trim()
   };
   const saved = await save("settings", settings);
@@ -2225,10 +2243,10 @@ function applyPageRoute() {
   const isAccountPage = route === "account";
   const isTopupPage = route === "topup";
   if ((isOrdersPage || isAccountPage || isTopupPage) && !memberUser) {
-    document.body.classList.remove("orders-page", "account-page-active");
+    // Do not reopen the account/login popup automatically on refresh or stale account hashes.
+    // Authentication remains available through the explicit login/register controls and profile dropdown.
+    document.body.classList.remove("orders-page", "account-page-active", "topup-page-active");
     history.replaceState(null, "", location.pathname + location.search + "#home");
-    openMemberModal("login");
-    const msg = $("#memberAuthMessage"); if (msg) msg.textContent = "เข้าสู่ระบบก่อนเพื่อดูข้อมูลบัญชี";
     return;
   }
   document.body.classList.toggle("orders-page", isOrdersPage);
