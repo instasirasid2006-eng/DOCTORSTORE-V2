@@ -69,3 +69,10 @@ The Lucky Box draw API uses the member session and D1 batch transaction to alloc
 9. Test member history and admin history, then enable the intended live box.
 
 The code-level checks performed for this package include `node --check app.js`, `node --check worker.js`, and local SQLite execution of the Lucky Box migration against the existing schema. These checks do not replace deployment testing against your live Cloudflare D1 and Supabase project.
+
+
+## Lucky Box update (v4)
+- Lucky Box draws are now mirrored into the existing `orders` table. Each draw uses its draw UUID as the order code, so members can copy it from purchase history.
+- The customer-facing Lucky Box detail page supports selecting 1–20 draws with plus/minus controls and a total-price preview. Draws are sent sequentially to the Worker; if a later draw fails, already completed draws remain recorded and are reported to the member.
+- The customer order-history view no longer displays order status and includes the requested screenshot/code contact note.
+- No new D1 database or SQL migration is required for this update. Deploy the updated `worker.js`, `app.js`, and `styles.css` to the existing Worker/static assets.

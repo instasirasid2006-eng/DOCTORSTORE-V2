@@ -2520,3 +2520,86 @@ img.topup-bank-logo,
 #how-to-order .how-help h3 { color: #20364b !important; }
 #how-to-order .how-help p { color: #64798c !important; }
 #how-to-order .how-contact-link { box-shadow: 0 5px 14px rgba(20, 130, 180, .14); }
+
+
+/* Lucky Box multi-draw controls and unified order-history guidance */
+.lucky-cart-icon {
+  width: 1.05em;
+  height: 1.05em;
+  display: inline-block;
+  vertical-align: -0.18em;
+  flex: 0 0 auto;
+}
+.lucky-cart-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #168bc5;
+  background: linear-gradient(145deg, #f8fcff, #e7f4ff);
+}
+.lucky-cart-placeholder .lucky-cart-icon {
+  width: clamp(56px, 9vw, 92px);
+  height: clamp(56px, 9vw, 92px);
+}
+.lucky-quantity-panel {
+  margin-top: 16px;
+}
+.lucky-quantity-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 14px 0 10px;
+}
+.lucky-quantity-step {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #b9dcf5;
+  border-radius: 12px;
+  background: #edf7ff;
+  color: #087db8;
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lucky-quantity-control input {
+  width: 88px;
+  height: 44px;
+  border: 1px solid #cbdff2;
+  border-radius: 12px;
+  background: #fff;
+  color: #17243a;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+.lucky-quantity-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 0;
+  color: #65758e;
+}
+.lucky-quantity-total strong {
+  color: #168bc5;
+  font-size: 1.15rem;
+}
+.order-history-contact-note {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border: 1px solid #b9dcf5;
+  border-radius: 16px;
+  background: #f1f8ff;
+  color: #24364e;
+}
+.order-history-contact-note p {
+  margin: 6px 0 0;
+  color: #64748b;
+  line-height: 1.65;
+}
+@media (max-width: 600px) {
+  .lucky-quantity-step { width: 42px; height: 42px; }
+  .lucky-quantity-control input { width: 76px; }
+  .order-history-contact-note { padding: 14px; }
+}

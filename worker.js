@@ -345,6 +345,21 @@ async function api(request, env, url) {
       if (selected) statements.push(db.prepare("UPDATE lucky_box_prizes SET remaining_quantity=remaining_quantity-1,updated_at=? WHERE id=? AND remaining_quantity>0 AND EXISTS (SELECT 1 FROM lucky_boxes WHERE id=? AND rounds_played=?)").bind(now,selected.id,boxId,nextRound));
       statements.push(db.prepare("INSERT INTO lucky_box_draws (id,request_id,box_id,user_id,round_number,prize_id,prize_name,prize_type,price,created_at) SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM lucky_boxes WHERE id=? AND rounds_played=?)")
         .bind(drawId,requestId,boxId,session.id,nextRound,selected?.id||null,prizeName,prizeType,Number(box.price),now,boxId,nextRound));
+      // Mirror every successful draw into the existing member orders history.
+      // The draw UUID is reused as the order code so customers can copy one code to contact the shop.
+      const drawOrder = {
+        id: drawId,
+        date: new Date(now).toLocaleString("th-TH"),
+        items: [{ id: `lucky-box-${boxId}`, name: `${box.name} - ${prizeName}`, code: drawId, quantity: 1 }],
+        total: Number(box.price),
+        status: "สำเร็จ",
+        kind: "lucky_box",
+        drawRound: nextRound,
+        prizeName,
+        prizeType
+      };
+      statements.push(db.prepare("INSERT INTO orders (id,user_id,total,status,order_json,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM lucky_box_draws WHERE id=? AND request_id=?)")
+        .bind(drawId,session.id,Number(box.price),"สำเร็จ",JSON.stringify(drawOrder),now,drawId,requestId));
       statements.push(db.prepare("INSERT INTO wallet_transactions (id,user_id,topup_id,amount,type,created_at) SELECT ?,?,NULL,?,'lucky_box',? WHERE EXISTS (SELECT 1 FROM lucky_box_draws WHERE id=? AND request_id=?)")
         .bind(walletTxId,session.id,-Number(box.price),now,drawId,requestId));
       const results = await db.batch(statements);
