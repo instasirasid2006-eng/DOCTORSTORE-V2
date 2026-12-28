@@ -728,17 +728,21 @@ async function api(request, env, url) {
       }, 401);
     }
 
+    const totalRow = await db.prepare(
+      "SELECT COUNT(*) AS total FROM orders WHERE user_id = ?"
+    ).bind(session.id).first();
+    const total = Number(totalRow?.total || 0);
+    const url = new URL(request.url);
+    const page = Math.max(1, Math.floor(Number(url.searchParams.get("page") || 1)));
+    const limit = Math.min(30, Math.max(1, Math.floor(Number(url.searchParams.get("limit") || 30))));
+    const offset = (page - 1) * limit;
     const rows = await db.prepare(
-      "SELECT order_json FROM orders WHERE user_id = ? ORDER BY created_at DESC"
-    ).bind(session.id).all();
+      "SELECT order_json FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?"
+    ).bind(session.id, limit, offset).all();
 
     const orders = (rows.results || [])
       .map(row => {
-        try {
-          return JSON.parse(row.order_json);
-        } catch {
-          return null;
-        }
+        try { return JSON.parse(row.order_json); } catch { return null; }
       })
       .filter(Boolean);
 
