@@ -230,9 +230,8 @@ function showLuckyBoxDetail() {
   if (!page || !content) return;
   document.body.classList.add("product-page-active");
   $("#productPageCrumb").textContent = b.name;
-  const prizes = (b.prizes || []).filter(p => Number(p.remaining_quantity) > 0).map(p => `<div class="product-order-row lb-public-prize"><span>${escapeHtml(p.name)} (${escapeHtml(p.prize_type)})</span><b>${Number(p.remaining_quantity)} / ${Number(p.total_quantity)}</b></div>`).join("");
   const canDraw = !!b.isActive && b.remainingPrizes > 0 && b.roundsRemaining > 0;
-  content.innerHTML = `<div class="product-page-visual"><div class="product-placeholder lucky-cart-placeholder">${b.image_url ? `<img src="${escapeHtml(b.image_url)}" alt="${escapeHtml(b.name)}">` : luckyCartGraphic()}</div></div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / กล่องสุ่ม</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><h3>รายการรางวัลคงเหลือ</h3>${prizes || "<p>ไม่มีรางวัลคงเหลือ</p>"}</div><div class="product-order-summary lucky-quantity-panel"><h3>เลือกจำนวนครั้งที่ต้องการสุ่ม</h3><div class="lucky-quantity-control"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="-1" aria-label="ลดจำนวน">−</button><input id="luckyDrawQuantity" type="number" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="จำนวนครั้งที่สุ่ม"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="1" aria-label="เพิ่มจำนวน">+</button></div><label class="lucky-quantity-total" for="luckyDrawQuantity">ยอดรวม <strong id="luckyDrawTotal">${money(b.price)}</strong></label><small class="muted">เลือกได้ 1–100 ครั้งต่อคำขอ ระบบจะคิดเครดิตตามจำนวนครั้งที่เลือก</small></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!canDraw ? "disabled" : ""}>สุ่มกล่องสุ่ม (${money(b.price)})</button></section>`;
+  content.innerHTML = `<div class="product-page-visual"><div class="product-placeholder lucky-cart-placeholder">${b.image_url ? `<img src="${escapeHtml(b.image_url)}" alt="${escapeHtml(b.name)}">` : luckyCartGraphic()}</div></div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / กล่องสุ่ม</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><div class="lucky-remaining-total"><h3>รายการรางวัลคงเหลือ</h3><strong>รวม ${Number(b.remainingPrizes) || 0} ชิ้น</strong></div></div><div class="product-order-summary lucky-quantity-panel"><h3>เลือกจำนวนครั้งที่ต้องการสุ่ม</h3><div class="lucky-quantity-control"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="-1" aria-label="ลดจำนวน">−</button><input id="luckyDrawQuantity" type="number" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="จำนวนครั้งที่สุ่ม"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="1" aria-label="เพิ่มจำนวน">+</button></div><label class="lucky-quantity-total" for="luckyDrawQuantity">ยอดรวม <strong id="luckyDrawTotal">${money(b.price)}</strong></label><small class="muted">เลือกได้ 1–100 ครั้งต่อคำขอ ระบบจะคิดเครดิตตามจำนวนครั้งที่เลือก</small></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!canDraw ? "disabled" : ""}>สุ่มกล่องสุ่ม (${money(b.price)})</button></section>`;
   updateLuckyDrawTotal();
 }
 
@@ -1077,12 +1076,22 @@ async function renderAdminOrders() {
 
 document.addEventListener("click", e => {
   if (e.target.closest("#dsMobileMenuBtn")) {
-    document.getElementById("dsSidebar")?.classList.add("open");
-    document.getElementById("dsSidebarBackdrop")?.classList.add("open");
+    const sidebar = document.getElementById("dsSidebar");
+    const backdrop = document.getElementById("dsSidebarBackdrop");
+    const menuButton = document.getElementById("dsMobileMenuBtn");
+    if (window.matchMedia("(max-width: 1024px)").matches) {
+      sidebar?.classList.add("open");
+      backdrop?.classList.add("open");
+      menuButton?.setAttribute("aria-expanded", "true");
+    } else {
+      const collapsed = document.body.classList.toggle("ds-sidebar-collapsed");
+      menuButton?.setAttribute("aria-expanded", String(!collapsed));
+    }
   }
   if (e.target.closest("#dsSidebarClose") || e.target.closest("#dsSidebarBackdrop")) {
     document.getElementById("dsSidebar")?.classList.remove("open");
     document.getElementById("dsSidebarBackdrop")?.classList.remove("open");
+    document.getElementById("dsMobileMenuBtn")?.setAttribute("aria-expanded", "false");
   }
   const jump = e.target.closest("[data-admin-jump]");
   if (jump) {
