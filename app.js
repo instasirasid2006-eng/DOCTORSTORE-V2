@@ -708,6 +708,7 @@ async function refreshServerWallet() {
   const data = await memberApi("wallet", { method: "GET", headers: {} });
   balance = Number(data.balance || 0);
   topups = Array.isArray(data.topups) ? data.topups : [];
+    renderAdminOverview();
   renderProfile();
   renderAccountPage();
   return data;
@@ -966,6 +967,7 @@ function renderAdminProducts() {
   const filter = $("#adminProductFilter")?.value || "all";
   const visibleProducts = products.filter(p => (!query || String(p.name || "").toLowerCase().includes(query)) && (filter === "all" || (filter === "available" ? Number(p.stock) > 0 : Number(p.stock) <= 0)));
   const count = $("#adminProductCount"); if (count) count.textContent = `แสดง ${visibleProducts.length} จาก ${products.length} รายการ`;
+  renderAdminOverview();
   list.innerHTML = visibleProducts.length
     ? visibleProducts.map(p => `
         <div class="admin-item">
@@ -1049,6 +1051,7 @@ async function renderAdminOrders() {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "โหลดคำสั่งซื้อไม่สำเร็จ");
     orders = Array.isArray(data.orders) ? data.orders : [];
+    renderAdminOverview();
     renderAdminPagination("#adminOrderPagination", data.pagination, "orders");
   } catch (error) {
     list.innerHTML = `<p class="muted">${escapeHtml(error.message || "โหลดคำสั่งซื้อไม่สำเร็จ")}</p>`;
@@ -1074,7 +1077,18 @@ async function renderAdminOrders() {
     </div>`).join("") : '<p class="muted">ยังไม่มีคำสั่งซื้อในฐานข้อมูล</p>';
 }
 
+function renderAdminOverview() {
+  const set = (selector, value) => { const node = $(selector); if (node) node.textContent = String(value); };
+  set("#adminOverviewProducts", products.length);
+  set("#adminOverviewStock", products.reduce((sum, item) => sum + Math.max(0, Number(item.stock) || 0), 0));
+  set("#adminOverviewOrders", orders.length);
+  set("#adminOverviewTopups", topups.length);
+  const dbText = $("#adminDbStatus")?.textContent || "กำลังตรวจสอบฐานข้อมูล…";
+  set("#adminOverviewDb", dbText);
+}
+
 function renderAdminAll() {
+  renderAdminOverview();
   renderAdminProducts();
   renderAdminTopups();
   renderAdminOrders();
@@ -1156,7 +1170,8 @@ document.addEventListener("click", async e => {
   const adminTab = e.target.closest("[data-admin-tab]");
   if (adminTab) {
     const target = adminTab.dataset.adminTab;
-    document.querySelectorAll("[data-admin-tab]").forEach(b => b.classList.toggle("active", b === adminTab));
+    document.querySelectorAll("#adminModal .admin-tabs [data-admin-tab]").forEach(b => b.classList.toggle("active", b === adminTab));
+    $("#adminOverview")?.classList.toggle("hidden", target !== "dashboard");
     $("#adminProducts")?.classList.toggle("hidden", target !== "products");
     $("#adminTopups")?.classList.toggle("hidden", target !== "topups");
     $("#adminOrders")?.classList.toggle("hidden", target !== "orders");
@@ -1165,7 +1180,7 @@ document.addEventListener("click", async e => {
     $("#adminMembers")?.classList.toggle("hidden", target !== "members");
     $("#adminLuckyBox")?.classList.toggle("hidden", target !== "luckybox");
     if (target === "luckybox") loadAdminLuckyBox().catch(err=>toast(err.message));
-    const titles = { products: "สินค้า / สต็อก", orders: "คำสั่งซื้อ", topups: "คำขอเติมเครดิต", members: "สมาชิก & เครดิต", luckybox: "กล่องสุ่ม", home: "ตกแต่งหน้าหลัก", settings: "ตั้งค่าร้าน / QR / โลโก้" };
+    const titles = { dashboard: "แดชบอร์ด", products: "สินค้า / สต็อก", orders: "คำสั่งซื้อ", topups: "คำขอเติมเครดิต", members: "สมาชิก & เครดิต", luckybox: "กล่องสุ่ม", home: "ตกแต่งหน้าหลัก", settings: "ตั้งค่าร้าน / QR / โลโก้" };
     if ($("#adminCurrentPageTitle")) $("#adminCurrentPageTitle").textContent = titles[target] || "จัดการร้าน";
   }
 
@@ -1860,9 +1875,11 @@ async function refreshAdminDbStatus() {
     const result = await response.json();
     if (!response.ok || !result?.ok) throw new Error("D1 unavailable");
     label.textContent = "ฐานข้อมูล D1: เชื่อมต่อแล้ว";
+    renderAdminOverview();
     label.dataset.state = "online";
   } catch {
     label.textContent = "ฐานข้อมูล D1: ยังเชื่อมต่อไม่ได้";
+    renderAdminOverview();
     label.dataset.state = "offline";
   }
 }

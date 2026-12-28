@@ -282,13 +282,27 @@
       <div class="admin-warning">จัดการสินค้า คำสั่งซื้อ เครดิต สมาชิก และการตั้งค่าร้านจากหน้านี้ ข้อมูลจะบันทึกลง Cloudflare D1</div>
       <div class="admin-layout">
       <nav class="admin-tabs" aria-label="เมนูจัดการร้าน">
-        <div class="admin-nav-group"><small>จัดการสินค้า</small><div><button class="tab active" type="button" data-admin-tab="products">▦ สินค้า / สต็อก</button><button class="tab" type="button" data-admin-tab="luckybox">🎁 กล่องสุ่ม</button></div></div>
+        <div class="admin-nav-group"><small>ภาพรวม</small><div><button class="tab active" type="button" data-admin-tab="dashboard">▦ แดชบอร์ด</button></div></div>
+        <div class="admin-nav-group"><small>จัดการสินค้า</small><div><button class="tab" type="button" data-admin-tab="products">▦ สินค้า / สต็อก</button><button class="tab" type="button" data-admin-tab="luckybox">🎁 กล่องสุ่ม</button></div></div>
         <div class="admin-nav-group"><small>รายการธุรกรรม</small><div><button class="tab" type="button" data-admin-tab="topups">＋ เติมเครดิต</button><button class="tab" type="button" data-admin-tab="orders">▤ คำสั่งซื้อ</button></div></div>
         <div class="admin-nav-group"><small>ลูกค้า</small><div><button class="tab" type="button" data-admin-tab="members">👤 สมาชิก & เครดิต</button></div></div>
         <div class="admin-nav-group"><small>ตั้งค่าร้าน</small><div><button class="tab" type="button" data-admin-tab="home">▧ หน้าหลัก</button><button class="tab" type="button" data-admin-tab="settings">⚙ ตั้งค่าร้าน</button></div></div>
       </nav>
       <div class="admin-content">
-      <section id="adminProducts">
+      <section id="adminOverview">
+        <div class="admin-overview-heading"><div><h3>แดชบอร์ด DoctorStore</h3><p>ภาพรวมข้อมูลจริงจากร้านค้าและ Cloudflare D1</p></div><span class="admin-live-status">● เชื่อมต่อระบบร้าน</span></div>
+        <div class="admin-overview-grid">
+          <article class="admin-overview-card"><span>สินค้าในร้าน</span><strong id="adminOverviewProducts">0</strong><small>รายการสินค้า</small><button type="button" data-admin-tab="products">จัดการสินค้า →</button></article>
+          <article class="admin-overview-card"><span>สต็อกสินค้ารวม</span><strong id="adminOverviewStock">0</strong><small>ชิ้นที่มีในสต็อก</small><button type="button" data-admin-tab="products">ตรวจสอบสต็อก →</button></article>
+          <article class="admin-overview-card"><span>คำสั่งซื้อที่โหลดล่าสุด</span><strong id="adminOverviewOrders">0</strong><small>รายการในหน้าที่โหลด</small><button type="button" data-admin-tab="orders">ดูคำสั่งซื้อ →</button></article>
+          <article class="admin-overview-card"><span>คำขอเติมเครดิตที่โหลดล่าสุด</span><strong id="adminOverviewTopups">0</strong><small>รายการในหน้าที่โหลด</small><button type="button" data-admin-tab="topups">ตรวจสอบเติมเครดิต →</button></article>
+        </div>
+        <div class="admin-overview-lower">
+          <article class="admin-overview-panel"><h4>ทางลัดจัดการร้าน</h4><div class="admin-overview-actions"><button type="button" data-admin-tab="products">＋ เพิ่ม / แก้ไขสินค้า</button><button type="button" data-admin-tab="luckybox">🎁 ตั้งค่ากล่องสุ่ม</button><button type="button" data-admin-tab="members">👤 สมาชิกและเครดิต</button><button type="button" data-admin-tab="home">▧ ตกแต่งหน้าหลัก</button></div></article>
+          <article class="admin-overview-panel"><h4>สถานะระบบ</h4><p id="adminOverviewDb">กำลังตรวจสอบฐานข้อมูล…</p><p class="admin-overview-note">ข้อมูลสินค้า การตั้งค่าร้าน คำสั่งซื้อ และการเติมเครดิต ใช้ระบบหลังบ้านเดิมที่เชื่อมต่อ Cloudflare Worker และ D1</p></article>
+        </div>
+      </section>
+      <section id="adminProducts" class="hidden">
         <h3>เพิ่มสินค้า / แก้ไขสินค้า</h3>
         <div class="admin-form">
           <input id="adminName" placeholder="ชื่อสินค้า">
