@@ -40,6 +40,8 @@ const defaultSettings = {
   homeTagBottom: "⚡ อัปเดตสินค้าใหม่",
   homeImage: "",
   homeBackground: "",
+  homeHeroOverlayText: "",
+  homeHeroTextColor: "#ffffff",
   bankName: "ธนาคารกสิกรไทย",
   accountName: "ยังไม่ระบุชื่อบัญชี — ตั้งค่าได้ในหลังบ้าน",
   accountNumber: "",
@@ -230,8 +232,9 @@ function showLuckyBoxDetail() {
   if (!page || !content) return;
   document.body.classList.add("product-page-active");
   $("#productPageCrumb").textContent = b.name;
+  const prizes = (b.prizes || []).filter(p => Number(p.remaining_quantity) > 0).map(p => `<div class="product-order-row lb-public-prize"><span>${escapeHtml(p.name)} (${escapeHtml(p.prize_type)})</span><b>${Number(p.remaining_quantity)} / ${Number(p.total_quantity)}</b></div>`).join("");
   const canDraw = !!b.isActive && b.remainingPrizes > 0 && b.roundsRemaining > 0;
-  content.innerHTML = `<div class="product-page-visual"><div class="product-placeholder lucky-cart-placeholder">${b.image_url ? `<img src="${escapeHtml(b.image_url)}" alt="${escapeHtml(b.name)}">` : luckyCartGraphic()}</div></div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / กล่องสุ่ม</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><div class="lucky-remaining-total"><h3>รายการรางวัลคงเหลือ</h3><strong>รวม ${Number(b.remainingPrizes) || 0} ชิ้น</strong></div></div><div class="product-order-summary lucky-quantity-panel"><h3>เลือกจำนวนครั้งที่ต้องการสุ่ม</h3><div class="lucky-quantity-control"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="-1" aria-label="ลดจำนวน">−</button><input id="luckyDrawQuantity" type="number" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="จำนวนครั้งที่สุ่ม"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="1" aria-label="เพิ่มจำนวน">+</button></div><label class="lucky-quantity-total" for="luckyDrawQuantity">ยอดรวม <strong id="luckyDrawTotal">${money(b.price)}</strong></label><small class="muted">เลือกได้ 1–100 ครั้งต่อคำขอ ระบบจะคิดเครดิตตามจำนวนครั้งที่เลือก</small></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!canDraw ? "disabled" : ""}>สุ่มกล่องสุ่ม (${money(b.price)})</button></section>`;
+  content.innerHTML = `<div class="product-page-visual"><div class="product-placeholder lucky-cart-placeholder">${b.image_url ? `<img src="${escapeHtml(b.image_url)}" alt="${escapeHtml(b.name)}">` : luckyCartGraphic()}</div></div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / กล่องสุ่ม</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><h3>รายการรางวัลคงเหลือ</h3>${prizes || "<p>ไม่มีรางวัลคงเหลือ</p>"}</div><div class="product-order-summary lucky-quantity-panel"><h3>เลือกจำนวนครั้งที่ต้องการสุ่ม</h3><div class="lucky-quantity-control"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="-1" aria-label="ลดจำนวน">−</button><input id="luckyDrawQuantity" type="number" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="จำนวนครั้งที่สุ่ม"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="1" aria-label="เพิ่มจำนวน">+</button></div><label class="lucky-quantity-total" for="luckyDrawQuantity">ยอดรวม <strong id="luckyDrawTotal">${money(b.price)}</strong></label><small class="muted">เลือกได้ 1–100 ครั้งต่อคำขอ ระบบจะคิดเครดิตตามจำนวนครั้งที่เลือก</small></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!canDraw ? "disabled" : ""}>สุ่มกล่องสุ่ม (${money(b.price)})</button></section>`;
   updateLuckyDrawTotal();
 }
 
@@ -621,27 +624,32 @@ function renderHomeSettings() {
   if (announcement) announcement.value = settings.homeAnnouncement || defaultSettings.homeAnnouncement;
   if (tagTop) tagTop.value = settings.homeTagTop || defaultSettings.homeTagTop;
   if (tagBottom) tagBottom.value = settings.homeTagBottom || defaultSettings.homeTagBottom;
+  if ($("#homeHeroOverlayText")) $("#homeHeroOverlayText").value = settings.homeHeroOverlayText || "";
+  if ($("#homeHeroTextColor")) $("#homeHeroTextColor").value = settings.homeHeroTextColor || "#ffffff";
   const topTagEl = $(".tag-top"), bottomTagEl = $(".tag-bottom");
   if (topTagEl) topTagEl.textContent = settings.homeTagTop || defaultSettings.homeTagTop;
   if (bottomTagEl) bottomTagEl.textContent = settings.homeTagBottom || defaultSettings.homeTagBottom;
   if (heroTitle) heroTitle.innerHTML = `${escapeHtml(settings.homeTitle || defaultSettings.homeTitle).replace("DoctorStore", '<span>DoctorStore</span>')}`;
   if (heroDesc) heroDesc.textContent = settings.homeSubtitle || defaultSettings.homeSubtitle;
   if (banner) banner.textContent = settings.homeAnnouncement || defaultSettings.homeAnnouncement;
+  const heroImage = settings.homeImage || settings.homeBackground || "";
   if (art) {
-    art.classList.remove("home-image-active");
-    const background = settings.homeBackground || "";
-    art.style.backgroundImage = background
-      ? `linear-gradient(90deg,#08080912,#08080900 45%,#08080922),url("${String(background).replace(/"/g, "%22")}")`
+    art.classList.toggle("home-image-active", !!heroImage);
+    art.style.backgroundImage = heroImage
+      ? `linear-gradient(90deg,#00000022,#00000022),url("${String(heroImage).replace(/"/g, "%22")}")`
       : "none";
-    art.style.backgroundColor = "#080809";
+    art.style.backgroundColor = "#e8f1ff";
+  }
+  const overlay = $("#homeHeroOverlay");
+  if (overlay) {
+    overlay.textContent = settings.homeHeroOverlayText || "";
+    overlay.style.color = settings.homeHeroTextColor || "#ffffff";
+    overlay.classList.toggle("visible", !!settings.homeHeroOverlayText);
   }
   const cardImage = $("#homeCardImage");
   const mascotDefault = $(".mascot-default");
-  if (cardImage) {
-    cardImage.src = settings.homeImage || "";
-    cardImage.classList.toggle("visible", !!settings.homeImage);
-  }
-  if (mascotDefault) mascotDefault.classList.toggle("hidden", !!settings.homeImage);
+  if (cardImage) { cardImage.src = ""; cardImage.classList.remove("visible"); }
+  if (mascotDefault) mascotDefault.classList.remove("hidden");
   const preview = $("#homeImagePreview"), wrap = $("#homeImagePreviewWrap");
   if (settings.homeImage) { if (preview) preview.src = settings.homeImage; wrap?.classList.remove("hidden"); }
   else wrap?.classList.add("hidden");
@@ -1076,22 +1084,12 @@ async function renderAdminOrders() {
 
 document.addEventListener("click", e => {
   if (e.target.closest("#dsMobileMenuBtn")) {
-    const sidebar = document.getElementById("dsSidebar");
-    const backdrop = document.getElementById("dsSidebarBackdrop");
-    const menuButton = document.getElementById("dsMobileMenuBtn");
-    if (window.matchMedia("(max-width: 1024px)").matches) {
-      sidebar?.classList.add("open");
-      backdrop?.classList.add("open");
-      menuButton?.setAttribute("aria-expanded", "true");
-    } else {
-      const collapsed = document.body.classList.toggle("ds-sidebar-collapsed");
-      menuButton?.setAttribute("aria-expanded", String(!collapsed));
-    }
+    document.getElementById("dsSidebar")?.classList.add("open");
+    document.getElementById("dsSidebarBackdrop")?.classList.add("open");
   }
   if (e.target.closest("#dsSidebarClose") || e.target.closest("#dsSidebarBackdrop")) {
     document.getElementById("dsSidebar")?.classList.remove("open");
     document.getElementById("dsSidebarBackdrop")?.classList.remove("open");
-    document.getElementById("dsMobileMenuBtn")?.setAttribute("aria-expanded", "false");
   }
   const jump = e.target.closest("[data-admin-jump]");
   if (jump) {
@@ -1455,24 +1453,14 @@ $("#clearSettingTmQr")?.addEventListener("click", () => {
 
 $("#saveSettingsBtn")?.addEventListener("click", async () => {
   settings = {
-    bankName: ($("#settingBankName")?.value || "").trim() || defaultSettings.bankName,
-    accountName: ($("#settingAccountName")?.value || "").trim() || defaultSettings.accountName,
-    accountNumber: ($("#settingAccountNumber")?.value || "").trim(),
     ...settings,
-    bankName: ($("#settingBankName")?.value || "").trim() || defaultSettings.bankName,
-    accountName: ($("#settingAccountName")?.value || "").trim() || defaultSettings.accountName,
-    accountNumber: ($("#settingAccountNumber")?.value || "").trim(),
-    payNote: ($("#settingPayNote")?.value || "").trim() || defaultSettings.payNote,
-    qrImage: pendingQrImageData || ($("#settingQrUrl")?.value || "").trim(),
-    walletPhone: ($("#settingWalletPhone")?.value || "").trim(),
-    walletName: ($("#settingWalletName")?.value || "").trim(),
-    tmQrName: ($("#settingTmQrName")?.value || "").trim() || defaultSettings.tmQrName,
-    tmQrImage: pendingTmQrImageData || ($("#settingTmQrUrl")?.value || "").trim()
+    accountName: ($("#settingAccountName")?.value || "").trim(),
+    accountNumber: ($("#settingAccountNumber")?.value || "").trim()
   };
   const saved = await save("settings", settings);
   if (!saved) return;
   renderStoreQr();
-  toast("บันทึกการตั้งค่าช่องทางชำระเงินเรียบร้อยแล้ว");
+  toast("บันทึกการตั้งค่าบัญชีเรียบร้อยแล้ว");
 });
 
 $("#homeImageFile")?.addEventListener("change", e => {
@@ -1531,6 +1519,8 @@ $("#saveHomeSettings")?.addEventListener("click", async () => {
   settings.homeTagBottom = ($("#homeTagBottom")?.value || "").trim() || defaultSettings.homeTagBottom;
   settings.homeImage = pendingHomeImageData || ($("#homeImageUrl")?.value || "").trim();
   settings.homeBackground = pendingHomeBackgroundData || ($("#homeBackgroundUrl")?.value || "").trim();
+  settings.homeHeroOverlayText = ($("#homeHeroOverlayText")?.value || "").trim();
+  settings.homeHeroTextColor = $("#homeHeroTextColor")?.value || "#ffffff";
   const saved = await save("settings", settings);
   if (!saved) return;
   renderHomeSettings();
