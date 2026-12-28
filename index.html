@@ -204,7 +204,7 @@
         <div class="payment-panel modern-pay-panel">
           <div class="account-meta account-meta-transfer">
             <small id="storeAccountInfo" class="transfer-account-holder">ชื่อบัญชี</small>
-            <b class="transfer-bank-name bank-name-with-logo"><img class="topup-bank-logo" src="kasikorn-bank-logo.png" alt="โลโก้ธนาคารกสิกรไทย"><span id="storeBankName">ธนาคารกสิกรไทย</span></b>
+            <b class="transfer-bank-name bank-name-with-logo"><img class="topup-bank-logo" id="storeBankLogo" src="kasikorn-bank-logo.png" alt="โลโก้ธนาคารกสิกรไทย"><span id="storeBankName">ธนาคารกสิกรไทย</span></b>
             <div class="account-number-row transfer-account-number">
               <strong id="storeAccountNumber">ยังไม่ได้ตั้งค่าเลขบัญชี</strong>
               <button type="button" class="btn btn-primary copy-account-btn" id="copyStoreAccount">คัดลอก</button>
@@ -529,13 +529,21 @@
         <details class="admin-history-details"><summary>เปิด / ปิดประวัติการสุ่ม</summary><div id="luckyBoxDrawHistory" class="admin-list"></div><div id="luckyBoxDrawPagination" class="admin-pagination"></div></details>
       </section>
       <section id="adminSettings" class="hidden">
-        <h3>ตั้งค่าบัญชีรับชำระเงิน</h3>
-        <p class="muted">ตั้งค่าเฉพาะชื่อบัญชีและเลขที่บัญชี ส่วนช่องทางอื่นจะเพิ่มภายหลัง</p>
+        <h3>ตั้งค่าระบบเงิน</h3>
+        <p class="muted">จัดการข้อมูลบัญชีธนาคารที่แสดงให้ลูกค้าเห็นในหน้าชำระเงิน</p>
         <div class="admin-form ds-payment-minimal-form">
-          <input id="settingAccountName" placeholder="ชื่อบัญชีผู้รับเงิน">
-          <input id="settingAccountNumber" placeholder="เลขที่บัญชีธนาคาร / พร้อมเพย์">
-          <button class="btn btn-primary" type="button" id="saveSettingsBtn">บันทึกการตั้งค่า</button>
+          <label for="settingAccountName">ชื่อบัญชีผู้รับเงิน</label>
+          <input id="settingAccountName" placeholder="เช่น นาย ศิริสิทธิ์ ศรีบุญมา" autocomplete="off">
+          <label for="settingBankName">ธนาคาร</label>
+          <input id="settingBankName" placeholder="เช่น ธนาคารกสิกรไทย" autocomplete="off">
+          <label for="settingBankLogo">ลิงก์รูปโลโก้ธนาคาร (ไม่บังคับ)</label>
+          <input id="settingBankLogo" type="url" placeholder="https://.../bank-logo.png" autocomplete="off">
+          <div class="bank-logo-setting-preview" id="settingBankLogoPreviewWrap"><span>ตัวอย่างโลโก้</span><img id="settingBankLogoPreview" alt="ตัวอย่างโลโก้ธนาคาร" src="kasikorn-bank-logo.png"></div>
+          <label for="settingAccountNumber">เลขที่บัญชีธนาคาร</label>
+          <input id="settingAccountNumber" placeholder="เช่น 199-1-88046-8" autocomplete="off">
+          <button class="btn btn-primary" type="button" id="saveSettingsBtn">บันทึกข้อมูลบัญชี</button>
         </div>
+        <p class="muted">ข้อมูลที่บันทึกจะอัปเดตในส่วนแสดงบัญชีรับเงินของหน้าร้าน</p>
       </section>
       <section id="adminMembers" class="hidden">
           <h3>จัดการสมาชิกและเครดิตรายบุคคล</h3>

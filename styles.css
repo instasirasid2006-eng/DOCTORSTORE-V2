@@ -3664,3 +3664,7 @@ body.admin-page-active .ds-nav-btn[data-admin-tab="settings"].active .ds-nav-lab
   color: #38bdf8 !important;
 }
 body.admin-page-active .ds-brand-sub { display: none !important; }
+
+/* Bank logo editor preview: compact and contained */
+.bank-logo-setting-preview { display:flex; align-items:center; gap:10px; grid-column:1 / -1; padding:10px 12px; border:1px solid var(--border,rgba(140,160,190,.25)); border-radius:12px; color:var(--muted,#9aa8bb); font-size:12px; }
+.bank-logo-setting-preview img { width:38px !important; height:38px !important; max-width:38px !important; max-height:38px !important; object-fit:contain !important; border-radius:8px; background:#fff; padding:3px; }

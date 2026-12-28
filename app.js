@@ -43,6 +43,7 @@ const defaultSettings = {
   homeHeroOverlayText: "",
   homeHeroTextColor: "#ffffff",
   bankName: "ธนาคารกสิกรไทย",
+  bankLogo: "kasikorn-bank-logo.png",
   accountName: "ยังไม่ระบุชื่อบัญชี — ตั้งค่าได้ในหลังบ้าน",
   accountNumber: "",
   qrImage: "",
@@ -581,9 +582,20 @@ function renderStoreQr() {
 
   if (bankEl) {
     const configuredBank = (settings.bankName || defaultSettings.bankName || "").trim();
-    bankEl.textContent = (!configuredBank || /พร้อมเพย์|บัญชีร้านค้า|^ธนาคาร$/i.test(configuredBank))
+    const displayBank = (!configuredBank || /พร้อมเพย์|บัญชีร้านค้า|^ธนาคาร$/i.test(configuredBank))
       ? "ธนาคารกสิกรไทย"
       : configuredBank;
+    bankEl.textContent = displayBank;
+    const bankLogo = $("#storeBankLogo");
+    if (bankLogo) {
+      const logoUrl = String(settings.bankLogo || defaultSettings.bankLogo || "").trim();
+      bankLogo.src = logoUrl;
+      bankLogo.alt = `โลโก้${displayBank}`;
+      bankLogo.onerror = () => {
+        bankLogo.onerror = null;
+        bankLogo.src = defaultSettings.bankLogo;
+      };
+    }
   }
   if (accEl) accEl.textContent = settings.accountName || defaultSettings.accountName;
   const accountNumberEl = $("#storeAccountNumber");
@@ -972,8 +984,22 @@ function clearAdminForm() {
   if ($("#saveProduct")) $("#saveProduct").textContent = "บันทึกสินค้า";
 }
 
+function updateBankLogoSettingPreview() {
+  const input = $("#settingBankLogo");
+  const img = $("#settingBankLogoPreview");
+  const wrap = $("#settingBankLogoPreviewWrap");
+  if (!img || !wrap) return;
+  const value = String(input?.value || "").trim();
+  const valid = /^https?:\/\//i.test(value);
+  img.src = valid ? value : defaultSettings.bankLogo;
+  img.onerror = () => { img.onerror = null; img.src = defaultSettings.bankLogo; };
+  wrap.classList.toggle("has-custom-logo", valid);
+}
+
 function loadSettingsToForm() {
   if ($("#settingBankName")) $("#settingBankName").value = settings.bankName || "";
+  if ($("#settingBankLogo")) $("#settingBankLogo").value = (settings.bankLogo || "").startsWith("http") ? settings.bankLogo : "";
+  updateBankLogoSettingPreview();
   if ($("#settingAccountName")) $("#settingAccountName").value = settings.accountName || "";
   if ($("#settingAccountNumber")) $("#settingAccountNumber").value = settings.accountNumber || "";
   if ($("#settingPayNote")) $("#settingPayNote").value = settings.payNote || "";
@@ -1478,16 +1504,25 @@ $("#clearSettingTmQr")?.addEventListener("click", () => {
   $("#settingTmQrPreviewWrap")?.classList.add("hidden");
 });
 
+$("#settingBankLogo")?.addEventListener("input", updateBankLogoSettingPreview);
+
 $("#saveSettingsBtn")?.addEventListener("click", async () => {
+  const logoValue = String($("#settingBankLogo")?.value || "").trim();
+  if (logoValue && !/^https?:\/\//i.test(logoValue)) {
+    toast("กรุณาใส่ลิงก์โลโก้ที่ขึ้นต้นด้วย http:// หรือ https://");
+    return;
+  }
   settings = {
     ...settings,
     accountName: ($("#settingAccountName")?.value || "").trim(),
+    bankName: ($("#settingBankName")?.value || "").trim() || defaultSettings.bankName,
+    bankLogo: ($("#settingBankLogo")?.value || "").trim() || defaultSettings.bankLogo,
     accountNumber: ($("#settingAccountNumber")?.value || "").trim()
   };
   const saved = await save("settings", settings);
   if (!saved) return;
   renderStoreQr();
-  toast("บันทึกการตั้งค่าบัญชีเรียบร้อยแล้ว");
+  toast("บันทึกข้อมูลบัญชีรับเงินเรียบร้อยแล้ว");
 });
 
 $("#homeImageFile")?.addEventListener("change", e => {
