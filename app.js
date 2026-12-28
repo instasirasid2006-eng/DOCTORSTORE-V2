@@ -358,10 +358,13 @@ function filteredProducts() {
 function renderProducts() {
   const a = filteredProducts();
   const countEl = $("#productCount");
-  if (countEl) countEl.textContent = a.length + (luckyBoxPublic ? 1 : 0);
+  // Lucky Box is pinned to the first (All) category only.
+  // Other category tabs should show only their matching products.
+  const showLuckyBox = activeCategory === "all" && !!luckyBoxPublic;
+  if (countEl) countEl.textContent = a.length + (showLuckyBox ? 1 : 0);
   const grid = $("#productGrid");
   if (grid) {
-    grid.innerHTML = renderLuckyBoxCard() + a.map(p => `
+    grid.innerHTML = (showLuckyBox ? renderLuckyBoxCard() : "") + a.map(p => `
       <article class="product-card">
         <button class="product-visual" data-detail="${p.id}">
           <span class="product-badge">${escapeHtml(p.badge || "สินค้า")}</span>

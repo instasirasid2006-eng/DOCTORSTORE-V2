@@ -2425,3 +2425,36 @@ img.topup-bank-logo,
   .lb-save-row .btn { width: 100%; }
   .lb-public-prize { flex-wrap: wrap; }
 }
+
+
+/* DoctorStore order guide: softer, brighter storefront palette. */
+#how-to-order.doctorstore-how-section{
+  background:linear-gradient(145deg,#ffffff 0%,#f7fbff 58%,#f1f8fd 100%);
+  border-color:#dceaf5;
+  color:#203247;
+  box-shadow:0 10px 28px rgba(43,105,151,.055);
+}
+#how-to-order .how-guide-card{
+  background:linear-gradient(145deg,#fbfdff 0%,#f1f8fd 100%);
+  border-color:#d9eaf6;
+  color:#263b50;
+  box-shadow:0 3px 10px rgba(44,112,158,.035);
+}
+#how-to-order .how-guide-card .how-number{
+  background:linear-gradient(135deg,#77c8ed,#399bd2);
+  color:#fff;
+}
+#how-to-order .how-guide-card .step-icon{
+  background:#e7f3fb;
+  color:#347fa8;
+  border:1px solid #d5eaf7;
+}
+#how-to-order .how-guide-card h3{color:#263b50}
+#how-to-order .how-guide-card p{color:#687d90}
+#how-to-order .how-guide-card a,
+#how-to-order .how-guide-card button{color:#287da9}
+#how-to-order .how-help{border-top-color:#e0ebf3}
+#how-to-order .how-contact-link{
+  background:linear-gradient(100deg,#72c5e8,#3998cb);
+  box-shadow:0 4px 10px rgba(57,152,203,.12);
+}
