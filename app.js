@@ -206,13 +206,17 @@ async function hydrateLuckyBoxPublic() {
   } catch (error) { console.warn("โหลด Lucky Box ไม่สำเร็จ", error); }
 }
 
+function luckyCartGraphic() {
+  return '<span class="lucky-cart-icon" aria-hidden="true">🛒</span>';
+}
+
 function renderLuckyBoxCard() {
   if (!luckyBoxPublic) return "";
   const b = luckyBoxPublic;
-  const cartIcon = '<svg class="lucky-cart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.4" fill="currentColor"/><circle cx="18" cy="20" r="1.4" fill="currentColor"/></svg>';
+  const cartIcon = luckyCartGraphic();
   return `<article class="product-card lucky-box-card">
-    <button class="product-visual" data-lucky-detail="1"><span class="product-badge">LUCKY BOX</span><span class="product-stock">${b.isActive ? "● พร้อมเล่น" : "● ปิดกล่อง"} · ${b.remainingPrizes} รางวัลคงเหลือ</span>${b.imageUrl ? `<img class="image-fit-cover" src="${escapeHtml(b.imageUrl)}" alt="${escapeHtml(b.name)}">` : `<span class="product-placeholder lucky-cart-placeholder">${cartIcon}</span>`}</button>
-    <div class="product-info"><div class="product-meta"><span>DOCTORSTORE</span><span>กล่องสุ่ม</span></div><h3>${escapeHtml(b.name)}</h3><p>${escapeHtml(b.description || "ลุ้นรับรางวัลจากกล่องสุ่ม DoctorStore")}</p><div class="product-bottom"><div class="price">${money(b.price)} <small>/ ครั้ง</small></div><button class="add-btn" data-lucky-detail="1" ${!b.isActive || b.remainingPrizes<=0 || b.roundsRemaining<=0 ? "disabled" : ""}>ดูสินค้า ${cartIcon}</button></div></div>
+    <button class="product-visual" data-lucky-detail="1"><span class="product-badge">LUCKY BOX</span><span class="product-stock">${b.isActive ? "● พร้อมเล่น" : "● ปิดกล่อง"} · ${b.remainingPrizes} รางวัลคงเหลือ</span><span class="product-placeholder lucky-cart-placeholder">${cartIcon}</span></button>
+    <div class="product-info"><div class="product-meta"><span>DOCTORSTORE</span><span>กล่องสุ่ม</span></div><h3>${escapeHtml(b.name)}</h3><p>${escapeHtml(b.description || "กล่องสุ่มลุ้นรับรางวัลจาก DoctorStore")}</p><div class="product-bottom"><div class="price">${money(b.price)} <small>/ ครั้ง</small></div><button class="add-btn" data-lucky-detail="1" ${!b.isActive || b.remainingPrizes<=0 || b.roundsRemaining<=0 ? "disabled" : ""}>ดูสินค้า ${cartIcon}</button></div></div>
   </article>`;
 }
 
@@ -224,10 +228,30 @@ function showLuckyBoxDetail() {
   if (!page || !content) return;
   document.body.classList.add("product-page-active");
   $("#productPageCrumb").textContent = b.name;
-  const prizes = (b.prizes || []).map(p => `<div class="product-order-row lb-public-prize">${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}">` : "🎁"}<span>${escapeHtml(p.name)} (${escapeHtml(p.prize_type)})</span><b>${Number(p.remaining_quantity)} / ${Number(p.total_quantity)}</b></div>`).join("");
+  const prizes = (b.prizes || []).map(p => `<div class="product-order-row lb-public-prize">${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}">` : ""}<span>${escapeHtml(p.name)} (${escapeHtml(p.prize_type)})</span><b>${Number(p.remaining_quantity)} / ${Number(p.total_quantity)}</b></div>`).join("");
   const canDraw = !!b.isActive && b.remainingPrizes > 0 && b.roundsRemaining > 0;
-  content.innerHTML = `<div class="product-page-visual">${b.imageUrl ? `<img class="image-fit-cover" src="${escapeHtml(b.imageUrl)}" alt="${escapeHtml(b.name)}">` : `<div class="product-placeholder lucky-cart-placeholder"><svg class="lucky-cart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.4" fill="currentColor"/><circle cx="18" cy="20" r="1.4" fill="currentColor"/></svg></div>`}</div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / LUCKY BOX</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><h3>รายการรางวัลคงเหลือ</h3>${prizes || "<p>ไม่มีรางวัลคงเหลือ</p>"}</div><div class="product-order-summary lucky-quantity-panel"><h3>เลือกจำนวนครั้งที่ต้องการสุ่ม</h3><div class="lucky-quantity-control"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="-1" aria-label="ลดจำนวน">−</button><input id="luckyDrawQuantity" type="number" min="1" max="20" step="1" value="1" inputmode="numeric" aria-label="จำนวนครั้งที่สุ่ม"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="1" aria-label="เพิ่มจำนวน">+</button></div><label class="lucky-quantity-total" for="luckyDrawQuantity">ยอดรวม <strong id="luckyDrawTotal">${money(b.price)}</strong></label><small class="muted">เลือกได้ 1–20 ครั้งต่อคำขอ ระบบจะคิดเครดิตตามจำนวนครั้งที่เลือก</small></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!canDraw ? "disabled" : ""}>สุ่ม Lucky Box (${money(b.price)})</button><p id="luckyDrawMessage" class="muted" aria-live="polite"></p></section>`;
+  content.innerHTML = `<div class="product-page-visual"><div class="product-placeholder lucky-cart-placeholder">${luckyCartGraphic()}</div></div><section class="product-page-info"><div class="eyebrow">DOCTORSTORE / LUCKY BOX</div><h1>${escapeHtml(b.name)}</h1><p class="product-description">${escapeHtml(b.description || "")}</p><div class="product-page-price">${money(b.price)} / ครั้ง</div><div class="product-order-summary"><h3>สถานะกล่องสุ่ม</h3><div class="product-order-row"><span>สถานะ</span><b>${b.isActive ? "พร้อมเล่น" : "ปิดกล่อง"}</b></div><div class="product-order-row"><span>รางวัลคงเหลือ</span><b>${b.remainingPrizes} ชิ้น</b></div><h3>รายการรางวัลคงเหลือ</h3>${prizes || "<p>ไม่มีรางวัลคงเหลือ</p>"}</div><div class="product-order-summary lucky-quantity-panel"><h3>เลือกจำนวนครั้งที่ต้องการสุ่ม</h3><div class="lucky-quantity-control"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="-1" aria-label="ลดจำนวน">−</button><input id="luckyDrawQuantity" type="number" min="1" max="20" step="1" value="1" inputmode="numeric" aria-label="จำนวนครั้งที่สุ่ม"><button type="button" class="lucky-quantity-step" data-lucky-qty-step="1" aria-label="เพิ่มจำนวน">+</button></div><label class="lucky-quantity-total" for="luckyDrawQuantity">ยอดรวม <strong id="luckyDrawTotal">${money(b.price)}</strong></label><small class="muted">เลือกได้ 1–20 ครั้งต่อคำขอ ระบบจะคิดเครดิตตามจำนวนครั้งที่เลือก</small></div><button class="btn btn-primary product-buy-btn" data-lucky-draw="1" ${!canDraw ? "disabled" : ""}>สุ่ม Lucky Box (${money(b.price)})</button></section>`;
   updateLuckyDrawTotal();
+}
+
+function showLuckyRewardNotices(draws = []) {
+  const specialDraws = draws.filter(draw => ["compensation", "grand"].includes(String(draw?.prizeType || "").toLowerCase()));
+  if (!specialDraws.length) return;
+  let modal = $("#luckyRewardNoticeModal");
+  if (!modal) {
+    modal = document.createElement("section");
+    modal.id = "luckyRewardNoticeModal";
+    modal.className = "modal feature-modal lucky-reward-notice";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    document.body.appendChild(modal);
+  }
+  modal.innerHTML = `<div class="modal-head"><div><small>DOCTORSTORE / LUCKY BOX</small><h2>ผลรางวัลของคุณ</h2></div><button class="close-btn" type="button" data-lucky-reward-close aria-label="ปิด">×</button></div><div class="feature-body">${specialDraws.map(draw => {
+    const isGrand = String(draw.prizeType).toLowerCase() === "grand";
+    const code = String(draw.id || "");
+    return `<article class="lucky-reward-result"><h3>${isGrand ? "ขอแสดงความยินดี! คุณได้รับ JACKPOT" : "คุณได้รับรางวัลชดเชย"}</h3><p>${isGrand ? "คุณได้รับรางวัลใหญ่จากการสุ่ม Lucky Box" : "คุณได้รับรางวัลชดเชยจากการสุ่ม Lucky Box"}</p><div class="lucky-reward-prize"><span>รางวัลที่ได้รับ</span><b>${escapeHtml(draw.prizeName || "-")}</b></div><div class="lucky-reward-prize"><span>รหัสสินค้า</span><b>${escapeHtml(code || "-")}</b></div><button class="btn btn-ghost" type="button" data-copy-order="${escapeHtml(code)}">คัดลอกรหัสสินค้า</button><p class="muted">กรุณาแคปหน้าจอและคัดลอกรหัสสินค้า เพื่อติดต่อร้านค้ารับการตรวจสอบและดำเนินการต่อครับ</p></article>`;
+  }).join("")}</div>`;
+  openLayer(modal);
 }
 
 function updateLuckyDrawTotal() {
@@ -246,13 +270,8 @@ async function drawLuckyBox(button) {
   const quantity = Math.min(20, Math.max(1, Math.floor(Number(quantityInput?.value) || 1)));
   const totalCost = quantity * Number(luckyBoxPublic.price || 0);
   if (quantity > Number(luckyBoxPublic.roundsRemaining || 0)) return toast("จำนวนรอบที่เลือกเกินรอบที่กล่องเหลือ");
-  if (quantity > Number(luckyBoxPublic.remainingPrizes || 0) && Number(luckyBoxPublic.remainingPrizes || 0) > 0) {
-    // Blank/compensation rounds may still be available, so only the max-round limit is authoritative here.
-  }
   if (Number(balance || 0) < totalCost) return toast("เครดิตไม่เพียงพอ กรุณาเติมเครดิตก่อนสุ่ม");
   button.disabled = true;
-  const originalText = button.textContent;
-  const message = $("#luckyDrawMessage");
   const outcomes = [];
   try {
     for (let index = 0; index < quantity; index++) {
@@ -274,12 +293,9 @@ async function drawLuckyBox(button) {
     serverOrders = Array.isArray(ordersData.orders) ? ordersData.orders : serverOrders;
     renderProducts();
     showLuckyBoxDetail();
-    const summary = outcomes.map((draw, index) => `${index + 1}. ${draw.prizeName}`).join("\n");
-    const target = $("#luckyDrawMessage");
-    if (target) target.textContent = outcomes.length ? `สุ่มสำเร็จ ${outcomes.length} ครั้ง\n${summary}` : "ยังไม่มีผลการสุ่ม";
     renderProfile();
     if (location.hash.replace(/^#/, "") === "order-history") renderOrderHistory();
-    toast(`สุ่มสำเร็จ ${outcomes.length} ครั้ง · ดูรหัสได้ที่ประวัติการสั่งซื้อ`);
+    showLuckyRewardNotices(outcomes);
   } catch (error) {
     if (outcomes.length) {
       await hydrateLuckyBoxPublic();
@@ -287,9 +303,10 @@ async function drawLuckyBox(button) {
       serverOrders = Array.isArray(ordersData.orders) ? ordersData.orders : serverOrders;
       renderProducts();
       showLuckyBoxDetail();
-      const target = $("#luckyDrawMessage");
-      if (target) target.textContent = `สุ่มสำเร็จแล้ว ${outcomes.length} ครั้ง แต่มีรายการถัดไปไม่สำเร็จ: ${error.message} · ตรวจรหัสในประวัติการสั่งซื้อ`;
-      toast(`สุ่มสำเร็จ ${outcomes.length} ครั้ง รายการถัดไปไม่สำเร็จ`);
+      renderProfile();
+      if (location.hash.replace(/^#/, "") === "order-history") renderOrderHistory();
+      showLuckyRewardNotices(outcomes);
+      toast(`สุ่มสำเร็จ ${outcomes.length} ครั้ง แต่รายการถัดไปไม่สำเร็จ`);
     } else {
       toast(error.message || "สุ่มไม่สำเร็จ");
     }
@@ -665,7 +682,8 @@ function renderOrderHistory() {
     const itemNames = (order.items || []).map(item => item.name).filter(Boolean);
     return `
       <article class="order-history-card">
-        <div class="order-history-card-head"><b>คำสั่งซื้อ #${escapeHtml(order.id)}</b></div>
+        <div class="order-history-card-head"><b>${order.kind === "lucky_box" ? "ผลการสุ่ม Lucky Box" : `คำสั่งซื้อ #${escapeHtml(order.id)}`}</b></div>
+        ${order.kind === "lucky_box" ? `<div class="order-history-meta"><span>ประเภทผลรางวัล</span><b>${order.prizeType === "grand" ? "JACKPOT" : order.prizeType === "compensation" ? "รางวัลชดเชย" : "รางวัลทั่วไป"}</b></div>` : ""}
         <button class="btn btn-ghost copy-order-code" type="button" data-copy-order="${escapeHtml(order.id)}">คัดลอกรหัสสินค้า / คำสั่งซื้อ</button>
         <div class="order-history-meta"><span>วันที่สั่งซื้อ</span><b>${escapeHtml(order.date || "-")}</b></div>
         <div class="order-history-meta"><span>รายการสินค้า</span><b>${escapeHtml(itemNames.length ? itemNames.join(", ") : "ไม่มีรายละเอียดสินค้า")}</b></div>
@@ -1630,6 +1648,7 @@ $("#purchaseConfirmBtn")?.addEventListener("click", async () => {
   }
 });
 document.addEventListener("click", async e => {
+  if (e.target.closest("[data-lucky-reward-close]")) { closeLayers(); return; }
   const copyOrder = e.target.closest("[data-copy-order]");
   if (!copyOrder) return;
   const code = String(copyOrder.dataset.copyOrder || "").trim();

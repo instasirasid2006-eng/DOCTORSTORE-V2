@@ -2603,3 +2603,21 @@ img.topup-bank-logo,
   .lucky-quantity-control input { width: 76px; }
   .order-history-contact-note { padding: 14px; }
 }
+
+/* Lucky Box: use one consistent cart illustration and text-only special prize notices. */
+.lucky-cart-icon { width: 1.05em; height: 1.05em; display: inline-block; vertical-align: -0.18em; flex: 0 0 auto; }
+.lucky-cart-placeholder { display:flex; align-items:center; justify-content:center; color:#168bc5; background:linear-gradient(145deg,#f8fcff,#e7f4ff); }
+.lucky-cart-placeholder .lucky-cart-icon { width:clamp(56px,9vw,92px); height:clamp(56px,9vw,92px); }
+.lucky-box-card .product-bottom .add-btn .lucky-cart-icon { width:1.05em; height:1.05em; margin-left:3px; }
+.lucky-reward-notice { z-index: 70; }
+.lucky-reward-notice .feature-body { padding-top:16px; }
+.lucky-reward-result { padding:16px 0; border-bottom:1px solid var(--line); }
+.lucky-reward-result:last-child { border-bottom:0; }
+.lucky-reward-result h3 { margin:0 0 8px; color:var(--text); font-size:18px; }
+.lucky-reward-result p { color:var(--muted); line-height:1.7; font-size:13px; }
+.lucky-reward-prize { display:flex; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:1px solid var(--line); font-size:13px; }
+.lucky-reward-prize span { color:var(--muted); }
+.lucky-reward-prize b { text-align:right; overflow-wrap:anywhere; }
+.lucky-reward-result .btn { margin-top:12px; }
+.lucky-cart-icon { display:inline-block; width:auto; height:auto; font-size:1.05em; line-height:1; vertical-align:-0.08em; }
+.lucky-cart-placeholder .lucky-cart-icon { width:auto; height:auto; font-size:clamp(56px,9vw,92px); vertical-align:middle; }
