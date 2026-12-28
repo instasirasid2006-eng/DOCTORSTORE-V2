@@ -1084,8 +1084,15 @@ async function renderAdminOrders() {
 
 document.addEventListener("click", e => {
   if (e.target.closest("#dsMobileMenuBtn")) {
-    document.getElementById("dsSidebar")?.classList.add("open");
-    document.getElementById("dsSidebarBackdrop")?.classList.add("open");
+    const shell = document.getElementById("adminModal");
+    const sidebar = document.getElementById("dsSidebar");
+    const backdrop = document.getElementById("dsSidebarBackdrop");
+    if (window.matchMedia("(max-width: 1024px)").matches) {
+      sidebar?.classList.add("open");
+      backdrop?.classList.add("open");
+    } else {
+      shell?.classList.toggle("admin-sidebar-collapsed");
+    }
   }
   if (e.target.closest("#dsSidebarClose") || e.target.closest("#dsSidebarBackdrop")) {
     document.getElementById("dsSidebar")?.classList.remove("open");
