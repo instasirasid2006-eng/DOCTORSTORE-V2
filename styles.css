@@ -3637,3 +3637,30 @@ body.admin-page-active .ds-nav-btn[data-admin-tab="settings"] .ds-nav-label > sp
 body.admin-page-active .ds-nav-btn[data-admin-tab="settings"].active .ds-nav-label > span:last-child {
   color: #ffffff !important;
 }
+
+
+/* DoctorStore follow-up: show full payment settings label and match menu cyan */
+body.admin-page-active .ds-nav-btn[data-admin-tab="settings"] {
+  overflow: visible !important;
+}
+body.admin-page-active .ds-nav-btn[data-admin-tab="settings"] .ds-nav-label {
+  flex: 1 1 auto !important;
+  min-width: max-content !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+  text-overflow: clip !important;
+}
+body.admin-page-active .ds-nav-btn[data-admin-tab="settings"] .ds-nav-label > span:last-child {
+  display: inline-block !important;
+  width: auto !important;
+  max-width: none !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+  text-overflow: clip !important;
+  color: #38bdf8 !important;
+  font-weight: 700 !important;
+}
+body.admin-page-active .ds-nav-btn[data-admin-tab="settings"].active .ds-nav-label > span:last-child {
+  color: #38bdf8 !important;
+}
+body.admin-page-active .ds-brand-sub { display: none !important; }
