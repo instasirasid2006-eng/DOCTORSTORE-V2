@@ -56,3 +56,11 @@
 ## Lucky Box
 
 Lucky Box is shown as the first product card when an active box exists. Configure it from Admin → Lucky Box after running `migration-lucky-box.sql` on the existing D1 database. See `README-CLOUDFLARE.md` for deployment and configuration instructions.
+
+
+## อัปเดต v7 — Lucky Box ใช้งานง่ายขึ้น
+- เปลี่ยนหน้า Admin → Lucky Box จากการแก้ JSON เป็นแบบฟอร์มกรอกข้อมูล
+- เพิ่ม/ลบรางวัลผ่านปุ่ม พร้อมตั้งประเภท วิธีออก จำนวน โอกาส และรอบการันตี
+- เพิ่มช่องเปิด/ปิดกล่องที่ระบุชัดเจน: ต้องเปิดใช้งานจึงจะแสดงบนหน้าร้าน
+- เพิ่มข้อความแจ้งเตือนเมื่อยังไม่ได้ติดตั้งตาราง Lucky Box ใน D1
+- ไม่เปลี่ยนโครงสร้างข้อมูลเดิมของสมาชิก กระเป๋าเงิน คำสั่งซื้อ หรือประวัติการสุ่ม

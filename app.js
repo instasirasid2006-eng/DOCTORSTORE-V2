@@ -245,6 +245,70 @@ async function drawLuckyBox(button) {
   } catch (error) { toast(error.message || "สุ่มไม่สำเร็จ"); button.disabled = false; button.textContent = `🎁 สุ่ม Lucky Box (${money(luckyBoxPublic.price)})`; }
 }
 
+
+function luckyBoxDefaultConfig() {
+  return { name:"DoctorStore Lucky Box", description:"กล่องสุ่มลุ้นรับรางวัล", imageUrl:"", price:59, maxRounds:1000, isActive:false, prizes:[] };
+}
+function readLuckyBoxForm() {
+  const prizes = [...document.querySelectorAll("#luckyBoxPrizeEditor .lb-prize-card")].map(card => ({
+    id: card.dataset.prizeId || undefined,
+    name: card.querySelector('[data-prize-field="name"]')?.value.trim() || "",
+    description: card.querySelector('[data-prize-field="description"]')?.value.trim() || "",
+    imageUrl: card.querySelector('[data-prize-field="imageUrl"]')?.value.trim() || "",
+    type: card.querySelector('[data-prize-field="type"]')?.value || "normal",
+    mode: card.querySelector('[data-prize-field="mode"]')?.value || "rate",
+    quantity: Number(card.querySelector('[data-prize-field="quantity"]')?.value || 0),
+    ratePercent: Number(card.querySelector('[data-prize-field="ratePercent"]')?.value || 0),
+    guaranteedRound: card.querySelector('[data-prize-field="guaranteedRound"]')?.value ? Number(card.querySelector('[data-prize-field="guaranteedRound"]').value) : null
+  }));
+  return {
+    ...(selectedLuckyBoxId ? {id:selectedLuckyBoxId} : {}),
+    name: $("#lbName")?.value.trim() || "",
+    description: $("#lbDescription")?.value.trim() || "",
+    imageUrl: $("#lbImageUrl")?.value.trim() || "",
+    price: Number($("#lbPrice")?.value || 0),
+    maxRounds: Number($("#lbMaxRounds")?.value || 0),
+    isActive: !!$("#lbIsActive")?.checked,
+    prizes
+  };
+}
+function renderLuckyBoxEditor(config = luckyBoxDefaultConfig()) {
+  const c = {...luckyBoxDefaultConfig(), ...(config || {})};
+  $("#lbName").value = c.name || "";
+  $("#lbDescription").value = c.description || "";
+  $("#lbImageUrl").value = c.imageUrl || c.image_url || "";
+  $("#lbPrice").value = Number(c.price ?? 59);
+  $("#lbMaxRounds").value = Number(c.maxRounds ?? c.max_rounds ?? 1000);
+  $("#lbIsActive").checked = !!(c.isActive ?? c.is_active);
+  const list = $("#luckyBoxPrizeEditor");
+  if (!list) return;
+  const prizes = c.prizes || [];
+  list.innerHTML = prizes.map((p, i) => {
+    const type = p.type || p.prize_type || "normal";
+    const mode = p.mode || p.draw_mode || "rate";
+    return `<article class="lb-prize-card" data-prize-id="${escapeHtml(p.id || "")}">
+      <div class="lb-prize-top"><b>รางวัลที่ ${i+1}</b><button type="button" class="btn btn-ghost lb-remove-prize" data-remove-prize="${i}">ลบรางวัล</button></div>
+      <div class="lb-fields">
+        <label>ชื่อรางวัล<input data-prize-field="name" value="${escapeHtml(p.name || "")}" placeholder="เช่น ตัวละครแรร์"></label>
+        <label>จำนวนทั้งหมด<input data-prize-field="quantity" type="number" min="0" step="1" value="${Number(p.quantity ?? p.total_quantity ?? 1)}"></label>
+        <label>ประเภท<select data-prize-field="type">
+          <option value="normal" ${type==="normal"?"selected":""}>รางวัลทั่วไป</option>
+          <option value="compensation" ${type==="compensation"?"selected":""}>รางวัลชดเชย</option>
+          <option value="grand" ${type==="grand"?"selected":""}>รางวัลใหญ่</option>
+        </select></label>
+        <label>วิธีออก<select data-prize-field="mode">
+          <option value="rate" ${mode==="rate"?"selected":""}>สุ่มตามเปอร์เซ็นต์</option>
+          <option value="guaranteed" ${mode==="guaranteed"?"selected":""}>ออกตามรอบการันตี</option>
+        </select></label>
+        <label>โอกาสออก (%)<input data-prize-field="ratePercent" type="number" min="0" max="100" step="0.01" value="${Number(p.ratePercent ?? p.rate_percent ?? 1)}"></label>
+        <label>รอบการันตี<input data-prize-field="guaranteedRound" type="number" min="1" step="1" value="${p.guaranteedRound ?? p.guaranteed_round ?? ""}" placeholder="เฉพาะโหมดการันตี"></label>
+        <label class="lb-wide">รายละเอียดรางวัล<textarea data-prize-field="description" rows="2" placeholder="รายละเอียดเพิ่มเติม">${escapeHtml(p.description || "")}</textarea></label>
+        <label class="lb-wide">ลิงก์รูปรางวัล<input data-prize-field="imageUrl" type="url" value="${escapeHtml(p.imageUrl || p.image_url || "")}" placeholder="https://... (ไม่บังคับ)"></label>
+      </div>
+    </article>`;
+  }).join("") || `<div class="lb-empty">ยังไม่มีรางวัล กด “เพิ่มรางวัล” เพื่อเริ่มตั้งค่า</div>`;
+}
+
 async function loadAdminLuckyBox() {
   const response = await fetch("/api/admin/lucky-box", {credentials:"same-origin",cache:"no-store"});
   const data = await response.json().catch(()=>({}));
@@ -253,8 +317,7 @@ async function loadAdminLuckyBox() {
   const select = $("#luckyBoxSelect");
   if (select) { select.innerHTML = `<option value="">กล่องใหม่</option>` + (data.boxes||[]).map(b=>`<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join(""); if (selectedLuckyBoxId && (data.boxes||[]).some(b=>b.id===selectedLuckyBoxId)) select.value=selectedLuckyBoxId; else { selectedLuckyBoxId=(data.boxes||[])[0]?.id || ""; select.value=selectedLuckyBoxId; } }
   const box = (data.boxes || []).find(b=>b.id===selectedLuckyBoxId) || (data.boxes||[])[0];
-  const editor = $("#luckyBoxConfig");
-  if (editor) editor.value = JSON.stringify(box ? {id:box.id,name:box.name,description:box.description,imageUrl:box.image_url,price:Number(box.price),maxRounds:Number(box.max_rounds),isActive:!!box.is_active,prizes:(box.prizes||[]).map(p=>({id:p.id,name:p.name,description:p.description,imageUrl:p.image_url,type:p.prize_type,mode:p.draw_mode,quantity:Number(p.total_quantity),ratePercent:Number(p.rate_percent),guaranteedRound:p.guaranteed_round===null?null:Number(p.guaranteed_round)}))} : {name:"DoctorStore Lucky Box",description:"กล่องสุ่มลุ้นรับรางวัล",imageUrl:"",price:59,maxRounds:1000,isActive:false,prizes:[]},null,2);
+  renderLuckyBoxEditor(box ? {id:box.id,name:box.name,description:box.description,imageUrl:box.image_url,price:Number(box.price),maxRounds:Number(box.max_rounds),isActive:!!box.is_active,prizes:(box.prizes||[]).map(p=>({id:p.id,name:p.name,description:p.description,imageUrl:p.image_url,type:p.prize_type,mode:p.draw_mode,quantity:Number(p.total_quantity),ratePercent:Number(p.rate_percent),guaranteedRound:p.guaranteed_round===null?null:Number(p.guaranteed_round)}))} : luckyBoxDefaultConfig());
   const stats = $("#luckyBoxAdminStats");
   if (stats) stats.innerHTML = (data.boxes||[]).map(b=>`<div class="admin-item"><div><b>${escapeHtml(b.name)}</b><small>รอบ ${b.rounds_played}/${b.max_rounds} · รางวัลเหลือ ${(b.prizes||[]).reduce((n,p)=>n+Number(p.remaining_quantity),0)} · ${b.is_active?"เปิด":"ปิด"}</small></div></div>`).join("") || "<p class=muted>ยังไม่มี Lucky Box</p>";
   const history = $("#luckyBoxDrawHistory");
@@ -989,20 +1052,33 @@ document.addEventListener("click", async e => {
   const saveLuckyBox = e.target.closest("#saveLuckyBoxConfig");
   if (saveLuckyBox) {
     try {
-      const config = JSON.parse($("#luckyBoxConfig")?.value || "{}");
+      const config = readLuckyBoxForm();
+      if (!config.name) throw new Error("กรุณากรอกชื่อกล่องสุ่ม");
+      if (!Number.isFinite(config.price) || config.price < 0) throw new Error("กรุณาตรวจสอบราคากล่องสุ่ม");
+      if (!Number.isInteger(config.maxRounds) || config.maxRounds < 1) throw new Error("จำนวนรอบสูงสุดต้องเป็นเลขตั้งแต่ 1 ขึ้นไป");
+      const rateTotal = config.prizes.filter(p=>p.mode==="rate").reduce((n,p)=>n+p.ratePercent,0);
+      if (rateTotal > 100.000001) throw new Error("ผลรวมโอกาสรางวัลแบบสุ่มต้องไม่เกิน 100%");
       const response = await fetch("/api/admin/lucky-box", {method:"PUT",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({box:config})});
       const result = await response.json().catch(()=>({}));
       if (!response.ok) throw new Error(result.error || "บันทึก Lucky Box ไม่สำเร็จ");
-      await hydrateLuckyBoxPublic(); renderProducts(); await loadAdminLuckyBox(); toast("บันทึก Lucky Box แล้ว");
-    } catch (error) { toast(error.message || "JSON ไม่ถูกต้อง"); }
+      selectedLuckyBoxId = result.id || selectedLuckyBoxId;
+      await hydrateLuckyBoxPublic(); renderProducts(); await loadAdminLuckyBox(); toast(config.isActive ? "บันทึกแล้ว — เปิด Lucky Box บนหน้าร้าน" : "บันทึก Lucky Box แล้ว (ยังปิดการแสดงผล)");
+    } catch (error) { toast(error.message || "บันทึก Lucky Box ไม่สำเร็จ"); }
   }
   const addLuckyPrize = e.target.closest("#addLuckyPrizeTemplate");
   if (addLuckyPrize) {
-    try { const editor=$("#luckyBoxConfig"), config=JSON.parse(editor.value||"{}"); config.prizes=config.prizes||[]; config.prizes.push({name:"รางวัลใหม่",description:"",imageUrl:"",type:"normal",mode:"rate",quantity:1,ratePercent:1,guaranteedRound:null}); editor.value=JSON.stringify(config,null,2); }
-    catch { toast("กรุณาแก้ JSON ให้ถูกต้องก่อนเพิ่มรางวัล"); }
+    const config = readLuckyBoxForm();
+    config.prizes.push({name:"รางวัลใหม่",description:"",imageUrl:"",type:"normal",mode:"rate",quantity:1,ratePercent:1,guaranteedRound:null});
+    renderLuckyBoxEditor(config);
+  }
+  const removeLuckyPrize = e.target.closest("[data-remove-prize]");
+  if (removeLuckyPrize) {
+    const config = readLuckyBoxForm();
+    config.prizes.splice(Number(removeLuckyPrize.dataset.removePrize),1);
+    renderLuckyBoxEditor(config);
   }
   const newLuckyBox = e.target.closest("#newLuckyBox");
-  if (newLuckyBox) { selectedLuckyBoxId=""; const editor=$("#luckyBoxConfig"); if(editor) editor.value=JSON.stringify({name:"DoctorStore Lucky Box",description:"กล่องสุ่มลุ้นรับรางวัล",imageUrl:"",price:59,maxRounds:1000,isActive:false,prizes:[]},null,2); if($("#luckyBoxSelect")) $("#luckyBoxSelect").value=""; }
+  if (newLuckyBox) { selectedLuckyBoxId=""; if($("#luckyBoxSelect")) $("#luckyBoxSelect").value=""; renderLuckyBoxEditor(luckyBoxDefaultConfig()); }
   const deleteLuckyBox = e.target.closest("#deleteLuckyBox");
   if (deleteLuckyBox) {
     if (!selectedLuckyBoxId) return toast("กรุณาเลือกกล่องที่ต้องการลบ");
@@ -2057,7 +2133,7 @@ $("#dropdownLogoutBtn")?.addEventListener("click", () => {
 $("#luckyBoxCoverFile")?.addEventListener("change", e => {
   const file=e.target.files?.[0]; if(!file) return;
   readFileAsDataURL(file, async dataUrl => {
-    try { const url=await uploadImageDataUrl(dataUrl); const editor=$("#luckyBoxConfig"); const config=JSON.parse(editor.value||"{}"); config.imageUrl=url; editor.value=JSON.stringify(config,null,2); toast("อัปโหลดรูปกล่องแล้ว กดบันทึก Lucky Box เพื่อบันทึก URL"); }
+    try { const url=await uploadImageDataUrl(dataUrl); $("#lbImageUrl").value=url; toast("อัปโหลดรูปกล่องแล้ว กดบันทึก Lucky Box เพื่อบันทึก URL"); }
     catch(error){toast(error.message||"อัปโหลดรูปไม่สำเร็จ");}
   });
 });

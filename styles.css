@@ -2376,3 +2376,39 @@ img.topup-bank-logo,
 .lucky-box-card { border: 1px solid rgba(22,163,220,.42); box-shadow: 0 12px 30px rgba(17,125,180,.10); }
 .lucky-box-card .product-badge { background: linear-gradient(135deg,#087db8,#20b8e8); color:#fff; }
 #luckyBoxConfig { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; line-height: 1.5; min-height: 340px; white-space: pre; }
+
+
+/* Lucky Box form-based admin editor */
+.lb-toolbar { display:grid; grid-template-columns:minmax(180px,1fr) auto auto; gap:10px; align-items:end; margin:14px 0; }
+.lb-toolbar .mini-label { grid-column:1/-1; margin-bottom:-5px; }
+.lb-toolbar select { min-width:0; width:100%; padding:12px; border:1px solid var(--line,#d9e1ea); border-radius:12px; background:var(--panel,#fff); color:var(--text,#202124); font:inherit; }
+.lb-editor { padding:16px; border:1px solid var(--line,#d9e1ea); border-radius:16px; background:var(--panel,#fff); margin:14px 0 22px; }
+.lb-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; }
+.lb-section-heading h4 { margin:0; font-size:1.05rem; }
+.lb-section-heading p { margin:4px 0 0; }
+.lb-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.lb-fields label { display:block; min-width:0; font-size:.86rem; font-weight:650; color:var(--text,#202124); }
+.lb-fields input,.lb-fields select,.lb-fields textarea { display:block; width:100%; margin-top:6px; padding:11px 12px; border:1px solid var(--line,#d9e1ea); border-radius:10px; background:var(--input-bg,#fff); color:var(--text,#202124); font:inherit; box-sizing:border-box; }
+.lb-fields textarea { resize:vertical; }
+.lb-wide { grid-column:1/-1; }
+.lb-active { display:flex!important; align-items:center; gap:9px; padding:12px; border:1px solid var(--line,#d9e1ea); border-radius:10px; }
+.lb-active input { width:19px!important; height:19px; margin:0!important; accent-color:#0d9ed0; }
+.lb-prize-heading { margin-top:22px; }
+.lb-prize-list { display:grid; gap:12px; }
+.lb-prize-card { border:1px solid var(--line,#d9e1ea); border-radius:13px; padding:13px; background:var(--card-bg,rgba(127,127,127,.035)); }
+.lb-prize-top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+.lb-prize-top .btn { min-height:34px; padding:6px 10px; }
+.lb-empty { padding:20px; text-align:center; border:1px dashed var(--line,#b8c4d1); border-radius:12px; color:var(--muted,#777); }
+.lb-save-row { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:18px; padding-top:14px; border-top:1px solid var(--line,#d9e1ea); }
+@media(max-width:700px) {
+  .lb-toolbar { grid-template-columns:1fr; }
+  .lb-toolbar .mini-label { grid-column:auto; }
+  .lb-fields { grid-template-columns:1fr; }
+  .lb-wide { grid-column:auto; }
+  .lb-section-heading,.lb-save-row { align-items:stretch; flex-direction:column; }
+  .lb-save-row .btn { width:100%; }
+}
+
+/* Friendly Lucky Box admin guide */
+.lb-help{display:grid;gap:6px;margin:12px 0 16px;padding:13px 15px;border:1px solid rgba(20,157,210,.25);border-radius:12px;background:rgba(20,157,210,.07);color:var(--text,#202124);font-size:.9rem}
+.lb-help span{line-height:1.65}.lb-help small{color:var(--muted,#777)}

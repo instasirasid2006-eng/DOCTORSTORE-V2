@@ -191,6 +191,53 @@ function newMemberCode() {
   return `${Math.floor(100000 + Math.random() * 900000)}_DTS`;
 }
 
+// Lucky Box tables are initialized safely on first use. This prevents the public
+// storefront from silently hiding the box when the one-time SQL migration was missed.
+let luckyBoxSchemaPromise = null;
+async function ensureLuckyBoxSchema(db) {
+  if (!luckyBoxSchemaPromise) {
+    luckyBoxSchemaPromise = (async () => {
+      const statements = [
+        `CREATE TABLE IF NOT EXISTS lucky_boxes (
+          id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+          image_url TEXT NOT NULL DEFAULT '', price REAL NOT NULL CHECK (price >= 0),
+          max_rounds INTEGER NOT NULL DEFAULT 1000 CHECK (max_rounds > 0),
+          rounds_played INTEGER NOT NULL DEFAULT 0 CHECK (rounds_played >= 0),
+          is_active INTEGER NOT NULL DEFAULT 0 CHECK (is_active IN (0,1)),
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS lucky_box_prizes (
+          id TEXT PRIMARY KEY, box_id TEXT NOT NULL, name TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '', image_url TEXT NOT NULL DEFAULT '',
+          prize_type TEXT NOT NULL DEFAULT 'normal' CHECK (prize_type IN ('normal','compensation','grand')),
+          draw_mode TEXT NOT NULL DEFAULT 'rate' CHECK (draw_mode IN ('rate','guaranteed')),
+          total_quantity INTEGER NOT NULL DEFAULT 0 CHECK (total_quantity >= 0),
+          remaining_quantity INTEGER NOT NULL DEFAULT 0 CHECK (remaining_quantity >= 0),
+          rate_percent REAL NOT NULL DEFAULT 0 CHECK (rate_percent >= 0 AND rate_percent <= 100),
+          guaranteed_round INTEGER, sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+          FOREIGN KEY (box_id) REFERENCES lucky_boxes(id) ON DELETE CASCADE,
+          CHECK (remaining_quantity <= total_quantity),
+          CHECK ((draw_mode = 'rate' AND guaranteed_round IS NULL) OR (draw_mode = 'guaranteed' AND guaranteed_round > 0))
+        )`,
+        `CREATE TABLE IF NOT EXISTS lucky_box_draws (
+          id TEXT PRIMARY KEY, request_id TEXT NOT NULL UNIQUE, box_id TEXT NOT NULL,
+          user_id TEXT NOT NULL, round_number INTEGER NOT NULL, prize_id TEXT,
+          prize_name TEXT NOT NULL, prize_type TEXT NOT NULL, price REAL NOT NULL, created_at TEXT NOT NULL,
+          FOREIGN KEY (box_id) REFERENCES lucky_boxes(id),
+          FOREIGN KEY (user_id) REFERENCES users(id),
+          FOREIGN KEY (prize_id) REFERENCES lucky_box_prizes(id), UNIQUE (box_id, round_number)
+        )`,
+        `CREATE INDEX IF NOT EXISTS idx_lucky_prizes_box ON lucky_box_prizes(box_id, sort_order)`,
+        `CREATE INDEX IF NOT EXISTS idx_lucky_draws_user ON lucky_box_draws(user_id, created_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_lucky_draws_box ON lucky_box_draws(box_id, round_number DESC)`
+      ];
+      for (const sql of statements) await db.prepare(sql).run();
+    })().catch(error => { luckyBoxSchemaPromise = null; throw error; });
+  }
+  return luckyBoxSchemaPromise;
+}
+
 async function api(request, env, url) {
   if (!env.DB) {
     return json({
@@ -201,6 +248,9 @@ async function api(request, env, url) {
   const db = env.DB;
   const path = url.pathname;
   const method = request.method.toUpperCase();
+  if (path === "/api/lucky-box" || path === "/api/lucky-box/draw" || path === "/api/admin/lucky-box" || path.startsWith("/api/admin/lucky-box/")) {
+    await ensureLuckyBoxSchema(db);
+  }
 
   // ตรวจสอบการเชื่อมต่อฐานข้อมูล
   if (path === "/api/health" && method === "GET") {
@@ -367,6 +417,7 @@ async function api(request, env, url) {
     const prizes = box.prizes;
     const seen = new Set();
     const totalPrizeQuantity = prizes.reduce((sum,p)=>sum+Number(p.quantity||0),0);
+    if (box.isActive && totalPrizeQuantity < 1) return json({error:"เพิ่มรางวัลอย่างน้อย 1 ชิ้นก่อนเปิดกล่องสุ่ม"},400);
     if (totalPrizeQuantity > Number(box.maxRounds)) return json({error:"จำนวนรางวัลรวมต้องไม่เกินจำนวนรอบสูงสุด"},400);
     const totalRate = prizes.filter(p=>p.mode==="rate").reduce((sum,p)=>sum+Number(p.ratePercent||0),0);
     if (totalRate > 100.000001) return json({error:"ผลรวมเรตรางวัลแบบสุ่มต้องไม่เกิน 100%"},400);
@@ -1292,8 +1343,12 @@ export default {
           error?.stack
         );
 
+        const message = String(error?.message || "");
+        const missingLuckyTables = /no such table:\s*(lucky_boxes|lucky_box_prizes|lucky_box_draws)/i.test(message);
         return json({
-          error: "เกิดข้อผิดพลาดในเซิร์ฟเวอร์ กรุณาลองใหม่"
+          error: missingLuckyTables
+            ? "ยังไม่ได้ติดตั้งตาราง Lucky Box ใน D1 กรุณารันไฟล์ migration-lucky-box.sql ในฐานข้อมูล doctorstore-db ก่อน"
+            : "เกิดข้อผิดพลาดในเซิร์ฟเวอร์ กรุณาลองใหม่"
         }, 500);
       }
     }

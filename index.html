@@ -332,16 +332,29 @@
       <section id="adminOrders" class="hidden"><h3>จัดการคำสั่งซื้อ</h3><div id="adminOrderList" class="admin-list"></div></section>
       <section id="adminLuckyBox" class="hidden">
         <h3>จัดการ Lucky Box</h3>
-        <p class="muted">กำหนดชื่อ ราคา รูปภาพ จำนวนรอบ และรางวัลได้ทั้งหมด แก้ไขรายการใน JSON แล้วกดบันทึก การสุ่มและตัวนับรอบทำงานบน Worker/D1 เท่านั้น</p>
-        <div class="admin-form"><label class="mini-label" for="luckyBoxSelect">เลือกกล่องสุ่ม</label><select id="luckyBoxSelect"><option value="">กล่องใหม่</option></select><button class="btn btn-ghost" type="button" id="newLuckyBox">สร้างกล่องใหม่</button><button class="btn btn-ghost" type="button" id="deleteLuckyBox">ลบกล่องที่เลือก</button></div>
+        <p class="muted">จัดการกล่องสุ่มด้วยแบบฟอร์ม ไม่ต้องแก้ JSON — ตั้งค่ากล่อง เพิ่มรางวัล และเปิดขายได้จากหน้านี้ ระบบจะสร้างตาราง Lucky Box ใน D1 ให้อัตโนมัติเมื่อเปิดใช้งานครั้งแรก</p>
+        <div class="lb-help"><b>วิธีตั้งค่าแบบเร็ว</b><span>① กรอกชื่อและราคา ② กด “เพิ่มรางวัล” แล้วใส่จำนวนกับโอกาสออก ③ ตรวจสอบผลรวมโอกาสไม่เกิน 100% ④ ติ๊กเปิดใช้งานแล้วกดบันทึก</span><small>ถ้าเลือกโหมดการันตี ให้ระบุเลขรอบที่จะได้รับรางวัลนั้นโดยเฉพาะ</small></div>
+        <div class="lb-toolbar">
+          <label class="mini-label" for="luckyBoxSelect">เลือกกล่องสุ่มที่ต้องการแก้ไข</label>
+          <select id="luckyBoxSelect"><option value="">กล่องใหม่</option></select>
+          <button class="btn btn-ghost" type="button" id="newLuckyBox">＋ สร้างกล่องใหม่</button>
+          <button class="btn btn-ghost" type="button" id="deleteLuckyBox">ลบกล่องที่เลือก</button>
+        </div>
         <div id="luckyBoxAdminStats" class="admin-list"></div>
-        <div class="admin-form">
-          <label class="admin-span-2 mini-label" for="luckyBoxConfig">ตั้งค่ากล่องและรายการรางวัล (JSON)</label>
-          <textarea id="luckyBoxConfig" class="admin-span-2" rows="22" spellcheck="false" placeholder='{"name":"DoctorStore Lucky Box","price":59,"maxRounds":1000,"isActive":false,"prizes":[]}'></textarea>
-          <small class="admin-span-2 muted">type: normal / compensation / grand · mode: rate / guaranteed · quantity คือจำนวนรางวัลรวม · ratePercent คือโอกาสออกรางวัลเป็นเปอร์เซ็นต์ (ผลรวมไม่เกิน 100%) · guaranteedRound คือรอบที่ต้องออก</small>
-          <label class="mini-label" for="luckyBoxCoverFile">รูปหน้าปกกล่อง (อัปโหลดเข้า Supabase)</label><input id="luckyBoxCoverFile" type="file" accept="image/*">
-          <button class="btn btn-ghost" type="button" id="addLuckyPrizeTemplate">เพิ่มตัวอย่างรางวัล</button>
-          <button class="btn btn-primary" type="button" id="saveLuckyBoxConfig">บันทึก Lucky Box</button>
+        <div id="luckyBoxEditor" class="lb-editor">
+          <div class="lb-section-heading"><h4>ข้อมูลกล่องสุ่ม</h4><span class="muted">ข้อมูลที่แสดงบนหน้าร้าน</span></div>
+          <div class="lb-fields">
+            <label>ชื่อกล่อง<input id="lbName" type="text" maxlength="100" placeholder="เช่น DoctorStore Lucky Box"></label>
+            <label>ราคาต่อครั้ง (บาท)<input id="lbPrice" type="number" min="0" step="0.01" inputmode="decimal"></label>
+            <label class="lb-wide">คำอธิบาย<textarea id="lbDescription" rows="2" placeholder="รายละเอียดกล่องสุ่ม"></textarea></label>
+            <label>จำนวนรอบสูงสุด<input id="lbMaxRounds" type="number" min="1" step="1" inputmode="numeric"></label>
+            <label class="lb-active"><input id="lbIsActive" type="checkbox"> เปิดให้ลูกค้าเห็นและสุ่มได้</label>
+            <label class="lb-wide">ลิงก์รูปหน้าปก<input id="lbImageUrl" type="url" placeholder="https://..."></label>
+            <label class="lb-wide">หรืออัปโหลดรูปหน้าปก<input id="luckyBoxCoverFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"></label>
+          </div>
+          <div class="lb-section-heading lb-prize-heading"><div><h4>รายการรางวัล</h4><p class="muted">ตั้งจำนวนรางวัลและโอกาสออก หรือกำหนดรอบการันตี</p></div><button class="btn btn-ghost" type="button" id="addLuckyPrizeTemplate">＋ เพิ่มรางวัล</button></div>
+          <div id="luckyBoxPrizeEditor" class="lb-prize-list"></div>
+          <div class="lb-save-row"><span class="muted">ตรวจสอบราคา จำนวนรอบ และเปอร์เซ็นต์ก่อนเปิดกล่อง</span><button class="btn btn-primary" type="button" id="saveLuckyBoxConfig">บันทึก Lucky Box</button></div>
         </div>
         <h3>ประวัติการสุ่มล่าสุด</h3>
         <div id="luckyBoxDrawHistory" class="admin-list"></div>
