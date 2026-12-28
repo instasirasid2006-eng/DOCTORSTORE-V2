@@ -306,10 +306,6 @@
           <span class="ds-nav-ico">📋</span>
           <span>คำสั่งซื้อ</span>
         </button>
-        <button class="ds-nav-btn tab ds-nav-between" type="button" data-admin-tab="topups">
-          <span class="ds-nav-label"><span class="ds-nav-ico">💰</span><span>เติมเงิน / อั่งเปา</span></span>
-          <span class="ds-nav-badge" id="adminPendingTopupBadge">0</span>
-        </button>
         <button class="ds-nav-btn tab" type="button" data-admin-tab="luckybox">
           <span class="ds-nav-ico">🎁</span>
           <span>ระบบสุ่มไอดี / กล่องสุ่ม</span>
@@ -318,9 +314,9 @@
           <span class="ds-nav-ico">📝</span>
           <span>คอนเทนต์หน้าเว็บ</span>
         </button>
-        <button class="ds-nav-btn tab" type="button" data-admin-tab="settings">
-          <span class="ds-nav-ico">⚙️</span>
-          <span>ตั้งค่าระบบ &amp; QR</span>
+        <button class="ds-nav-btn tab ds-nav-between" type="button" data-admin-tab="settings">
+          <span class="ds-nav-label"><span class="ds-nav-ico">⚙️</span><span>ตั้งค่าระบบ &amp; QR</span></span>
+          <span class="ds-nav-badge" id="adminPendingTopupBadge">0</span>
         </button>
       </nav>
 
@@ -412,7 +408,7 @@
           </div>
 
           <div class="ds-alert-grid-2">
-            <button type="button" class="ds-alert-card" data-admin-jump="topups">
+            <button type="button" class="ds-alert-card" data-admin-jump="settings">
               <div class="ds-alert-ico ds-text-rose">🧾</div>
               <div class="ds-alert-num ds-text-rose" id="adminKpiPendingTopups">0</div>
               <div class="ds-alert-label">สลิปรอตรวจสอบ</div>
@@ -452,7 +448,7 @@
             <div class="ds-quick-actions">
               <button type="button" class="btn btn-primary" data-admin-jump="products">+ เพิ่ม / แก้ไขสินค้า</button>
               <button type="button" class="btn btn-ghost" data-admin-jump="luckybox">🎁 จัดการกล่องสุ่ม</button>
-              <button type="button" class="btn btn-ghost" data-admin-jump="topups">💰 ตรวจสลิป / เติมเงิน</button>
+              <button type="button" class="btn btn-ghost" data-admin-jump="settings">💰 ตรวจสลิป / เติมเงิน</button>
               <button type="button" class="btn btn-ghost" data-admin-jump="members">👥 สมาชิก &amp; เครดิต</button>
               <button type="button" class="btn btn-ghost" data-admin-jump="home">📝 แก้ไขหน้าเว็บ</button>
             </div>
@@ -497,7 +493,7 @@
         <div class="admin-product-list-head"><div><h3>รายการสินค้าในร้าน</h3><small id="adminProductCount" class="muted">จัดการรายละเอียดและสต็อกสินค้า</small></div><div><input id="adminProductSearch" type="search" placeholder="ค้นหาชื่อสินค้า..."><select id="adminProductFilter"><option value="all">ทุกสถานะ</option><option value="available">มีสต็อก</option><option value="empty">สินค้าหมด</option></select></div></div>
         <div id="adminProductList" class="admin-list"></div>
       </section>
-      <section id="adminTopups" class="hidden"><h3>ตรวจสอบคำขอเติมเครดิต / อั่งเปา</h3><div id="adminTopupList" class="admin-list"></div><div id="adminTopupPagination" class="admin-pagination"></div></section>
+      
       <section id="adminOrders" class="hidden"><h3>จัดการคำสั่งซื้อ</h3><div id="adminOrderList" class="admin-list"></div><div id="adminOrderPagination" class="admin-pagination"></div></section>
       <section id="adminLuckyBox" class="hidden">
         <h3>จัดการกล่องสุ่ม</h3>
@@ -537,6 +533,12 @@
           <input id="settingPayNote" class="admin-span-2" placeholder="หมายเหตุหน้าเติมเงิน (เช่น โอนแล้วแนบสลิป รอแอดมินตรวจ 1–3 นาที)">
           <h3 class="admin-span-2">ตั้งค่า TrueMoney Wallet</h3><input id="settingWalletPhone" placeholder="เบอร์ TrueMoney Wallet ร้านค้า"><input id="settingWalletName" placeholder="ชื่อบัญชี TrueMoney Wallet">
           <button class="btn btn-primary" type="button" id="saveSettingsBtn">บันทึกการตั้งค่าช่องทางชำระเงิน</button>
+        </div>
+        <div class="ds-settings-divider"></div>
+        <div class="ds-settings-topups">
+          <h3>ตรวจสอบคำขอเติมเครดิต / อั่งเปา</h3>
+          <div id="adminTopupList" class="admin-list"></div>
+          <div id="adminTopupPagination" class="admin-pagination"></div>
         </div>
       </section>
       <section id="adminMembers" class="hidden">

@@ -1215,11 +1215,11 @@ document.addEventListener("click", async e => {
   // Admin tabs
   const adminTab = e.target.closest("[data-admin-tab]");
   if (adminTab) {
-    const target = adminTab.dataset.adminTab;
+    const rawTarget = adminTab.dataset.adminTab;
+    const target = rawTarget === "topups" ? "settings" : rawTarget;
     document.querySelectorAll("[data-admin-tab]").forEach(b => b.classList.toggle("active", b === adminTab));
     $("#adminOverview")?.classList.toggle("hidden", target !== "overview");
     $("#adminProducts")?.classList.toggle("hidden", target !== "products");
-    $("#adminTopups")?.classList.toggle("hidden", target !== "topups");
     $("#adminOrders")?.classList.toggle("hidden", target !== "orders");
     $("#adminSettings")?.classList.toggle("hidden", target !== "settings");
     $("#adminHome")?.classList.toggle("hidden", target !== "home");
