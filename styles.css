@@ -3915,3 +3915,25 @@ body.admin-page-active #adminProducts #adminImagePreviewWrap.product-crop-stage 
   pointer-events: none !important;
   -webkit-user-drag: none !important;
 }
+
+
+/* DoctorStore: compact product image picker; keep the upload control short. */
+body.admin-page-active #adminProducts #adminImageFile {
+  flex: 0 1 480px !important;
+  width: min(100%, 480px) !important;
+  max-width: 480px !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  height: 38px !important;
+  padding: 5px 8px !important;
+  font-size: 12px !important;
+}
+body.admin-page-active #adminProducts #adminImageFile::file-selector-button {
+  padding: 5px 9px !important;
+  margin-right: 8px !important;
+  font-size: 12px !important;
+}
+body.admin-page-active #adminProducts .image-input-row {
+  display:flex !important; align-items:center !important; gap:10px !important; flex-wrap:wrap !important;
+}
+body.admin-page-active #adminProducts #resetAdminCrop { display:none !important; }

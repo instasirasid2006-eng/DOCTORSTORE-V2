@@ -1566,34 +1566,49 @@ adminCropStage?.addEventListener("pointerup", stopAdminCropPointer);
 adminCropStage?.addEventListener("pointercancel", stopAdminCropPointer);
 adminCropStage?.addEventListener("lostpointercapture", stopAdminCropPointer);
 
-$("#cropAdminImage")?.addEventListener("click", () => {
+$("#cropAdminImage")?.addEventListener("click", async () => {
   if (!adminCropImage?.naturalWidth) return toast("กรุณาเลือกรูปภาพจากเครื่องก่อน");
-  const canvas = document.createElement("canvas");
-  canvas.width = 1200; canvas.height = 750;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return toast("เบราว์เซอร์ไม่รองรับการครอบตัดภาพ");
-  const zoom = Math.max(1, Number($("#adminImageZoom")?.value || 1));
-  const baseScale = Math.max(canvas.width / adminCropImage.naturalWidth, canvas.height / adminCropImage.naturalHeight);
-  const dw = adminCropImage.naturalWidth * baseScale * zoom;
-  const dh = adminCropImage.naturalHeight * baseScale * zoom;
-  const maxX = Math.max(0, dw - canvas.width), maxY = Math.max(0, dh - canvas.height);
-  ctx.drawImage(adminCropImage, -maxX * adminCropPanX, -maxY * adminCropPanY, dw, dh);
-  canvas.toBlob(blob => {
-    if (!blob) return toast("สร้างภาพที่ครอบตัดไม่สำเร็จ");
-    const reader = new FileReader();
-    reader.onload = () => {
-      pendingAdminImageData = reader.result;
-      setAdminImagePreview(pendingAdminImageData);
-      const img = $("#adminImagePreview");
-      if (img) { img.style.cssText = "width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;left:0;top:0;transform:none"; }
-      adminCropImage = null;
-      if ($("#cropAdminImage")) $("#cropAdminImage").disabled = true;
-      if ($("#adminImageFile")) $("#adminImageFile").value = "";
-      $("#adminImagePreviewWrap")?.classList.remove("is-cropping");
-      toast("ใช้ภาพที่ครอบตัด 16:10 แล้ว");
-    };
-    reader.readAsDataURL(blob);
-  }, "image/jpeg", 0.92);
+  const cropButton = $("#cropAdminImage");
+  const saveButton = $("#saveProduct");
+  const previousCropText = cropButton?.textContent || "ใช้ภาพที่ครอบตัด";
+  if (cropButton) { cropButton.disabled = true; cropButton.textContent = "กำลังประมวลผลภาพ..."; }
+  if (saveButton) saveButton.disabled = true;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200; canvas.height = 750;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("เบราว์เซอร์ไม่รองรับการครอบตัดภาพ");
+    const sourceImage = adminCropImage;
+    const zoom = Math.max(1, Number($("#adminImageZoom")?.value || 1));
+    const baseScale = Math.max(canvas.width / sourceImage.naturalWidth, canvas.height / sourceImage.naturalHeight);
+    const dw = sourceImage.naturalWidth * baseScale * zoom;
+    const dh = sourceImage.naturalHeight * baseScale * zoom;
+    const maxX = Math.max(0, dw - canvas.width), maxY = Math.max(0, dh - canvas.height);
+    ctx.drawImage(sourceImage, -maxX * adminCropPanX, -maxY * adminCropPanY, dw, dh);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    if (!blob) throw new Error("สร้างภาพที่ครอบตัดไม่สำเร็จ");
+    const croppedData = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("อ่านภาพที่ครอบตัดไม่สำเร็จ"));
+      reader.readAsDataURL(blob);
+    });
+    // Commit the new crop only after the canvas and FileReader both finish successfully.
+    pendingAdminImageData = croppedData;
+    setAdminImagePreview(pendingAdminImageData);
+    const img = $("#adminImagePreview");
+    if (img) img.style.cssText = "width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;left:0;top:0;transform:none";
+    adminCropImage = null;
+    if ($("#adminImageFile")) $("#adminImageFile").value = "";
+    $("#adminImagePreviewWrap")?.classList.remove("is-cropping");
+    toast("ครอบตัดภาพเรียบร้อย กดบันทึกสินค้าเพื่อยืนยัน");
+  } catch (error) {
+    console.error("DoctorStore crop image error:", error);
+    toast(error?.message || "ครอบตัดภาพไม่สำเร็จ");
+  } finally {
+    if (cropButton) { cropButton.textContent = previousCropText; cropButton.disabled = !adminCropImage?.naturalWidth; }
+    if (saveButton) saveButton.disabled = false;
+  }
 });
 
 $("#settingQrFile")?.addEventListener("change", e => {
