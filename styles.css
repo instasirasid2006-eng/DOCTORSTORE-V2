@@ -3721,3 +3721,88 @@ body.admin-page-active #adminProducts .product-crop-help button:disabled { opaci
 .product-visual { height:auto!important; min-height:0!important; aspect-ratio:4/3; }
 @media(max-width:640px){.product-visual{height:auto!important;min-height:0!important;aspect-ratio:4/3}}
 @media(max-width:380px){.product-visual{height:auto!important;min-height:0!important;aspect-ratio:4/3}}
+
+
+/* DoctorStore: two product cards per row in the admin product inventory */
+body.admin-page-active .ds-content #adminProductList {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+  width: 100% !important;
+  margin-top: 14px !important;
+}
+body.admin-page-active .ds-content #adminProductList .admin-product-card {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+  min-width: 0 !important;
+  min-height: 164px !important;
+  padding: 14px !important;
+  margin: 0 !important;
+  border: 1px solid rgba(91, 125, 178, .55) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, rgba(18, 29, 51, .98), rgba(10, 17, 32, .98)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035) !important;
+}
+body.admin-page-active .ds-content #adminProductList .admin-product-card-info {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+body.admin-page-active .ds-content #adminProductList .admin-product-card-thumb {
+  width: 76px !important;
+  height: 76px !important;
+  min-width: 76px !important;
+  object-fit: cover !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(148, 163, 184, .35) !important;
+  background: #0b1120 !important;
+}
+body.admin-page-active .ds-content #adminProductList .admin-product-card-copy {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow-wrap: anywhere !important;
+}
+body.admin-page-active .ds-content #adminProductList .admin-product-card-copy b {
+  display: block !important;
+  color: #f1f5f9 !important;
+  font-size: 14px !important;
+  line-height: 1.45 !important;
+}
+body.admin-page-active .ds-content #adminProductList .admin-product-card-copy small {
+  display: block !important;
+  color: #aab8cc !important;
+  line-height: 1.5 !important;
+  margin-top: 5px !important;
+}
+body.admin-page-active .ds-content #adminProductList .admin-product-card-copy p {
+  color: #8798b2 !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  margin: 7px 0 0 !important;
+}
+body.admin-page-active .ds-content #adminProductList .admin-product-card-actions {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+body.admin-page-active .ds-content #adminProductList .admin-product-card-actions .btn {
+  min-width: 0 !important;
+  min-height: 36px !important;
+  padding: 6px 4px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+@media (max-width: 620px) {
+  body.admin-page-active .ds-content #adminProductList {
+    grid-template-columns: 1fr !important;
+  }
+}

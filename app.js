@@ -1029,23 +1029,24 @@ function renderAdminProducts() {
   const count = $("#adminProductCount"); if (count) count.textContent = `แสดง ${visibleProducts.length} จาก ${products.length} รายการ`;
   list.innerHTML = visibleProducts.length
     ? visibleProducts.map(p => `
-        <div class="admin-item">
-          <div class="admin-item-info">
+        <article class="admin-item admin-product-card">
+          <div class="admin-item-info admin-product-card-info">
             ${p.image
-              ? `<img class="admin-thumb" src="${escapeHtml(p.image)}" alt="">`
-              : `<div class="admin-thumb">${escapeHtml(p.emoji || "🎮")}</div>`}
-            <div>
+              ? `<img class="admin-thumb admin-product-card-thumb" src="${escapeHtml(p.image)}" alt="">`
+              : `<div class="admin-thumb admin-product-card-thumb">${escapeHtml(p.emoji || "🎮")}</div>`}
+            <div class="admin-product-card-copy">
               <b>${escapeHtml(p.name)}</b>
               <small>${categoryName(p.category)} · ${money(p.price)} · สต็อก: ${p.stock}</small>
+              ${p.description ? `<p>${escapeHtml(String(p.description).slice(0, 115))}${String(p.description).length > 115 ? "…" : ""}</p>` : ""}
             </div>
           </div>
-          <div class="admin-actions">
+          <div class="admin-actions admin-product-card-actions">
             <button class="btn btn-ghost" type="button" data-admin-edit="${p.id}">แก้ไข</button>
             <button class="btn btn-ghost" type="button" data-admin-stock-inc="${p.id}">+1</button>
             <button class="btn btn-ghost" type="button" data-admin-stock-dec="${p.id}">-1</button>
             <button class="btn btn-ghost" type="button" data-admin-delete="${p.id}">ลบ</button>
           </div>
-        </div>
+        </article>
       `).join("")
     : '<p class="muted">ยังไม่มีสินค้า</p>';
 }
