@@ -3937,3 +3937,60 @@ body.admin-page-active #adminProducts .image-input-row {
   display:flex !important; align-items:center !important; gap:10px !important; flex-wrap:wrap !important;
 }
 body.admin-page-active #adminProducts #resetAdminCrop { display:none !important; }
+
+
+/* Product image: compact automatic 16:10 crop control; no manual crop side panel. */
+body.admin-page-active #adminProducts .product-auto-crop-button {
+  display:block !important;
+  width:100% !important;
+  max-width:560px !important;
+  min-height:42px !important;
+  margin:10px 0 12px !important;
+  color:#fff !important;
+  font-weight:800 !important;
+}
+body.admin-page-active #adminProducts .product-auto-crop-button:disabled {
+  opacity:.48 !important;
+  cursor:not-allowed !important;
+}
+body.admin-page-active #adminProducts .product-crop-stage-column {
+  width:100% !important;
+  max-width:560px !important;
+}
+body.admin-page-active #adminProducts #adminImagePreviewWrap.product-crop-stage {
+  width:100% !important;
+  max-width:560px !important;
+  aspect-ratio:16/10 !important;
+  height:auto !important;
+  overflow:hidden !important;
+  background:#080e1b !important;
+}
+body.admin-page-active #adminProducts #adminImagePreview {
+  width:100% !important;
+  height:100% !important;
+  object-fit:cover !important;
+  display:block !important;
+}
+body.admin-page-active #adminProducts .crop-stage-caption {
+  display:block !important;
+  color:#dce7f7 !important;
+  margin-top:7px !important;
+  line-height:1.5 !important;
+}
+
+/* Enforce one identical 16:10 image frame on every screen size. */
+.product-visual,
+.detail-visual {
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  aspect-ratio:16 / 10 !important;
+  overflow:hidden !important;
+}
+.product-visual img,
+.detail-visual img {
+  width:100% !important;
+  height:100% !important;
+  object-fit:cover !important;
+  object-position:center !important;
+}

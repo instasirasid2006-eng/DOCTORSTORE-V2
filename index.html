@@ -473,20 +473,12 @@
               <input id="adminImageFile" type="file" accept="image/*">
               <button class="btn btn-ghost" type="button" id="clearAdminImage">ลบรูป</button>
             </div>
-            <div class="product-crop-layout">
-              <div class="product-crop-stage-column">
-                <div id="adminImagePreviewWrap" class="preview-wrap hidden product-crop-stage">
-                  <img id="adminImagePreview" alt="ตัวอย่างภาพที่กำลังครอบตัด ลากภาพเพื่อจัดตำแหน่ง">
-                  <span class="product-crop-grid" aria-hidden="true"></span>
-                </div>
-                <small class="crop-stage-caption">ลากภาพเพื่อเลื่อนตำแหน่งภายในกรอบ</small>
+            <button class="btn btn-primary product-auto-crop-button" type="button" id="cropAdminImage" disabled>ครอบตัดอัตโนมัติ 16:10 (1200 × 750)</button>
+            <div class="product-crop-stage-column">
+              <div id="adminImagePreviewWrap" class="preview-wrap hidden product-crop-stage">
+                <img id="adminImagePreview" alt="ตัวอย่างรูปสินค้าสัดส่วน 16:10">
               </div>
-              <div class="product-crop-help">
-                <b>ครอบตัดแบบแอปรูปภาพ</b>
-                <label for="adminImageZoom">ซูมภาพ</label>
-                <input id="adminImageZoom" type="range" min="1" max="4" step="0.01" value="1">
-                <button class="btn btn-primary" type="button" id="cropAdminImage" disabled>ใช้ภาพที่ครอบตัด</button>
-              </div>
+              <small class="crop-stage-caption">ระบบจะจัดกึ่งกลางและปรับรูปให้มีขนาดเท่ากันทุกรายการโดยอัตโนมัติ</small>
             </div>
           </div>
           <textarea id="adminDescription" placeholder="รายละเอียดสินค้าเพิ่มเติม"></textarea>
