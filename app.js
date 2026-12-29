@@ -107,26 +107,32 @@ async function moveDataImagesToSupabase(value) {
 const save = async (k, v) => {
   try {
     let value = v;
-    if (adminAuthenticated && ADMIN_PERSIST_KEYS.has(k) && (k === "products" || k === "settings")) {
+    const isAdminData = ADMIN_PERSIST_KEYS.has(k);
+    if (adminAuthenticated && isAdminData && (k === "products" || k === "settings")) {
+      // Convert uploaded images first, but do not mutate the live state until D1 confirms the write.
       value = await moveDataImagesToSupabase(v);
-      if (k === "products") products = value;
-      if (k === "settings") settings = { ...defaultSettings, ...value };
     }
-    if (adminAuthenticated && ADMIN_PERSIST_KEYS.has(k)) {
+    if ((k === "products" || k === "settings") && !adminAuthenticated) {
+      throw new Error("เซสชันผู้ดูแลหมดอายุ กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่");
+    }
+    if (adminAuthenticated && isAdminData) {
       const response = await fetch("/api/admin/data", {
         method: "PUT", credentials: "same-origin",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ key: k, value })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "บันทึกฐานข้อมูลไม่สำเร็จ");
+      if (!response.ok || data.ok === false || data.success === false) throw new Error(data.error || data.message || "บันทึกฐานข้อมูลไม่สำเร็จ");
     }
     if (!new Set(["balance", "topups", "orders"]).has(k)) {
-      try { localStorage.setItem("ds_" + k, JSON.stringify(value)); } catch { /* optional storefront cache only */ }
+      try { localStorage.setItem("ds_" + k, JSON.stringify(value)); } catch { /* server is the source of truth */ }
     }
+    if (k === "products") products = value;
+    if (k === "settings") settings = { ...defaultSettings, ...value };
     return true;
   } catch (error) {
-    toast("บันทึกไม่สำเร็จ: " + error.message);
+    console.error(`DoctorStore save(${k}) failed:`, error);
+    toast("บันทึกไม่สำเร็จ: " + (error?.message || "เกิดข้อผิดพลาด"));
     return false;
   }
 };
@@ -1431,7 +1437,10 @@ document.addEventListener("click", async e => {
 // Image upload & Photos-style draggable 16:10 crop editor.
 let adminCropPanX = 0.5;
 let adminCropPanY = 0.5;
-let adminCropPointer = null;
+const adminCropPointers = new Map();
+let adminCropGesture = null;
+function cropPointerDistance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function cropPointerCenter(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
 
 $("#adminImageFile")?.addEventListener("change", e => {
   const file = e.target.files?.[0];
@@ -1455,6 +1464,7 @@ $("#adminImageFile")?.addEventListener("change", e => {
 $("#clearAdminImage")?.addEventListener("click", () => {
   pendingAdminImageData = "";
   adminCropImage = null;
+  adminCropPointers.clear(); adminCropGesture = null;
   if ($("#cropAdminImage")) $("#cropAdminImage").disabled = true;
   if ($("#adminImageFile")) $("#adminImageFile").value = "";
   setAdminImagePreview("");
@@ -1497,24 +1507,60 @@ $("#resetAdminCrop")?.addEventListener("click", () => {
 const adminCropStage = $("#adminImagePreviewWrap");
 adminCropStage?.addEventListener("pointerdown", e => {
   if (!adminCropImage?.naturalWidth) return;
-  adminCropPointer = { x: e.clientX, y: e.clientY };
-  adminCropStage.setPointerCapture?.(e.pointerId);
-  adminCropStage.classList.add("is-dragging");
   e.preventDefault();
+  adminCropStage.setPointerCapture?.(e.pointerId);
+  adminCropPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const pts = [...adminCropPointers.values()];
+  if (pts.length >= 2) {
+    const a = pts[pts.length - 2], b = pts[pts.length - 1];
+    adminCropGesture = { mode: "pinch", distance: Math.max(1, cropPointerDistance(a, b)), zoom: Number($("#adminImageZoom")?.value || 1), center: cropPointerCenter(a, b) };
+  } else {
+    adminCropGesture = { mode: "drag", point: { x: e.clientX, y: e.clientY } };
+  }
+  adminCropStage.classList.add("is-dragging");
 });
 adminCropStage?.addEventListener("pointermove", e => {
-  if (!adminCropPointer) return;
-  const m = getAdminCropMetrics();
-  if (!m) return;
-  const dx = e.clientX - adminCropPointer.x, dy = e.clientY - adminCropPointer.y;
-  adminCropPointer = { x: e.clientX, y: e.clientY };
-  if (m.maxX) adminCropPanX = Math.max(0, Math.min(1, adminCropPanX - dx / m.maxX));
-  if (m.maxY) adminCropPanY = Math.max(0, Math.min(1, adminCropPanY - dy / m.maxY));
-  updateAdminCropPreview();
+  if (!adminCropPointers.has(e.pointerId) || !adminCropImage?.naturalWidth) return;
+  e.preventDefault();
+  adminCropPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const pts = [...adminCropPointers.values()];
+  if (pts.length >= 2) {
+    const a = pts[pts.length - 2], b = pts[pts.length - 1];
+    const center = cropPointerCenter(a, b);
+    if (adminCropGesture?.mode !== "pinch") {
+      adminCropGesture = { mode: "pinch", distance: Math.max(1, cropPointerDistance(a, b)), zoom: Number($("#adminImageZoom")?.value || 1), center };
+      return;
+    }
+    const nextZoom = Math.max(1, Math.min(4, adminCropGesture.zoom * cropPointerDistance(a, b) / adminCropGesture.distance));
+    const zoomInput = $("#adminImageZoom");
+    if (zoomInput) zoomInput.value = String(nextZoom);
+    const m = getAdminCropMetrics();
+    if (m) {
+      const dx = center.x - adminCropGesture.center.x, dy = center.y - adminCropGesture.center.y;
+      if (m.maxX) adminCropPanX = Math.max(0, Math.min(1, adminCropPanX - dx / m.maxX));
+      if (m.maxY) adminCropPanY = Math.max(0, Math.min(1, adminCropPanY - dy / m.maxY));
+    }
+    updateAdminCropPreview();
+    adminCropGesture = { ...adminCropGesture, center };
+  } else {
+    const previous = adminCropGesture?.point || { x: e.clientX, y: e.clientY };
+    const m = getAdminCropMetrics();
+    if (m) {
+      const dx = e.clientX - previous.x, dy = e.clientY - previous.y;
+      if (m.maxX) adminCropPanX = Math.max(0, Math.min(1, adminCropPanX - dx / m.maxX));
+      if (m.maxY) adminCropPanY = Math.max(0, Math.min(1, adminCropPanY - dy / m.maxY));
+    }
+    adminCropGesture = { mode: "drag", point: { x: e.clientX, y: e.clientY } };
+    updateAdminCropPreview();
+  }
 });
-function stopAdminCropPointer() {
-  adminCropPointer = null;
-  adminCropStage?.classList.remove("is-dragging");
+function stopAdminCropPointer(e) {
+  if (e?.pointerId !== undefined) adminCropPointers.delete(e.pointerId);
+  if (adminCropPointers.size === 1) {
+    const [point] = adminCropPointers.values();
+    adminCropGesture = { mode: "drag", point: { ...point } };
+  } else if (!adminCropPointers.size) adminCropGesture = null;
+  if (!adminCropPointers.size) adminCropStage?.classList.remove("is-dragging");
 }
 adminCropStage?.addEventListener("pointerup", stopAdminCropPointer);
 adminCropStage?.addEventListener("pointercancel", stopAdminCropPointer);
@@ -2125,73 +2171,55 @@ $("#adminLoginBtn")?.addEventListener("click", async () => {
 $("#saveProduct")?.addEventListener("click", async () => {
   const saveButton = $("#saveProduct");
   if (saveButton?.disabled) return;
-  const oldText = saveButton?.textContent || "บันทึกสินค้า";
+  const wasEditing = editingProductId !== null;
+  const targetId = editingProductId;
+  const oldText = saveButton?.textContent || (wasEditing ? "บันทึกการแก้ไข" : "บันทึกสินค้า");
   if (saveButton) { saveButton.disabled = true; saveButton.textContent = "กำลังบันทึก..."; }
   try {
-  const name = ($("#adminName")?.value || "").trim();
-  const category = $("#adminCategory")?.value || "starter";
-  const price = Number($("#adminPrice")?.value);
-  const stock = Number($("#adminStock")?.value);
-  const badge = categoryName(category);
-  const emoji = "🎮";
-  const level = "";
-  const bind = ($("#adminBind")?.value || "").trim();
-  const highlights = "";
-  const description = ($("#adminDescription")?.value || "").trim();
-  const image = pendingAdminImageData || "";
-  const imageFit = "cover";
-
-  if (!name || !price || price < 1 || !description || Number.isNaN(stock) || stock < 0) {
-    return toast("กรุณากรอกชื่อสินค้า ราคา รายละเอียด และสต็อกให้ถูกต้อง");
-  }
-
-  if (editingProductId !== null) {
-    const p = products.find(x => x.id === editingProductId);
-    if (p) {
-      p.name = name;
-      p.category = category;
-      p.price = price;
-      p.stock = stock;
-      p.badge = badge;
-      p.emoji = emoji;
-      p.level = level;
-      p.bind = bind;
-      p.highlights = highlights;
-      p.image = image;
-      p.imageFit = imageFit;
-      p.description = description;
+    const name = ($("#adminName")?.value || "").trim();
+    const category = $("#adminCategory")?.value || "starter";
+    const price = Number($("#adminPrice")?.value);
+    const stock = Number($("#adminStock")?.value);
+    const badge = categoryName(category);
+    const bind = ($("#adminBind")?.value || "").trim();
+    const description = ($("#adminDescription")?.value || "").trim();
+    if (!name || !Number.isFinite(price) || price < 1 || !description || !Number.isInteger(stock) || stock < 0) {
+      toast("กรุณากรอกชื่อสินค้า ราคา รายละเอียด และสต็อกให้ถูกต้อง");
+      return;
     }
-  } else {
-    products.push({
-      id: Date.now(),
-      name,
-      category,
-      price,
-      emoji,
-      badge,
-      stock,
-      level,
-      bind,
-      highlights,
-      image,
-      imageFit,
-      description
-    });
-  }
 
-  const saved = await save("products", products);
-  if (!saved) return;
-  clearAdminForm();
-  renderProducts();
-  renderAdminProducts();
-  toast("บันทึกสินค้าลงฐานข้อมูลแล้ว");
+    // Keep the existing image when editing without selecting/cropping a replacement.
+    const current = wasEditing ? products.find(x => x.id === targetId) : null;
+    if (wasEditing && !current) throw new Error("ไม่พบสินค้าที่ต้องการแก้ไข กรุณาเปิดรายการใหม่อีกครั้ง");
+    const nextProduct = {
+      ...(current || {}),
+      id: current?.id ?? Date.now(),
+      name, category, price, stock, badge,
+      emoji: current?.emoji || "🎮",
+      level: current?.level || "",
+      bind,
+      highlights: current?.highlights || "",
+      image: pendingAdminImageData || current?.image || "",
+      imageFit: "cover",
+      description
+    };
+    const nextProducts = wasEditing
+      ? products.map(item => item.id === targetId ? nextProduct : item)
+      : [...products, nextProduct];
+
+    const saved = await save("products", nextProducts);
+    if (!saved) return; // Leave the editor open and preserve the user's input on failure.
+    renderProducts();
+    renderAdminProducts();
+    clearAdminForm();
+    toast(wasEditing ? "บันทึกการแก้ไขสินค้าสำเร็จ" : "เพิ่มสินค้าสำเร็จ");
   } catch (error) {
     console.error("DoctorStore save product error:", error);
     toast("บันทึกสินค้าไม่สำเร็จ: " + (error?.message || "เกิดข้อผิดพลาด"));
   } finally {
     if (saveButton) {
       saveButton.disabled = false;
-      saveButton.textContent = editingProductId !== null ? "บันทึกการแก้ไข" : "บันทึกสินค้า";
+      saveButton.textContent = wasEditing ? "บันทึกการแก้ไข" : "บันทึกสินค้า";
     }
   }
 });

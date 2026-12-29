@@ -3903,3 +3903,15 @@ body.admin-page-active #adminProducts .admin-form select {
 }
 body.admin-page-active #adminProducts .product-crop-help small,
 body.admin-page-active #adminProducts .crop-stage-caption { text-shadow:none !important; }
+
+/* Touch-first product crop: one finger pans, two fingers pinch-zoom. */
+body.admin-page-active #adminProducts #adminImagePreviewWrap.product-crop-stage {
+  touch-action: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+}
+body.admin-page-active #adminProducts #adminImagePreviewWrap.product-crop-stage img {
+  pointer-events: none !important;
+  -webkit-user-drag: none !important;
+}
