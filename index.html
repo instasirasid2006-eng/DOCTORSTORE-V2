@@ -478,15 +478,18 @@
             </select>
             <small class="muted">ใช้กับรูปสินค้าและหน้ารายละเอียดสินค้า โดยขนาดกรอบยังเท่าเดิมทุกชิ้น</small>
           </div>
-          <div class="admin-span-2 image-upload-box">
-            <label class="mini-label">รูปภาพสินค้า (อัปโหลดไฟล์ หรือวางลิงก์ URL ด้านล่าง)</label>
+          <div class="admin-span-2 image-upload-box product-image-editor">
+            <label class="mini-label">รูปภาพสินค้า</label>
             <div class="image-input-row">
               <input id="adminImageFile" type="file" accept="image/*">
-              <input id="adminImageUrl" type="url" placeholder="หรือวางลิงก์รูป https://...">
+              <input id="adminImageUrl" type="url" placeholder="หรือวางลิงก์รูป https://..."></input>
               <button class="btn btn-ghost" type="button" id="clearAdminImage">ลบรูป</button>
             </div>
-            <div id="adminImagePreviewWrap" class="preview-wrap hidden">
-              <img id="adminImagePreview" alt="ตัวอย่างรูปสินค้า">
+            <div class="product-crop-layout">
+              <div id="adminImagePreviewWrap" class="preview-wrap hidden">
+                <img id="adminImagePreview" alt="ตัวอย่างรูปสินค้าตามกรอบหน้าแรก">
+              </div>
+              <div class="product-crop-help"><b>กรอบรูปมาตรฐาน 4:3</b><small>รูปที่บันทึกจะถูกตัดและปรับเป็นขนาด 1200 × 900 พิกเซล เพื่อให้แสดงในกรอบสินค้าได้พอดีกันทุกชิ้น</small><label for="adminImageZoom">ซูมภาพ</label><input id="adminImageZoom" type="range" min="1" max="3" step="0.05" value="1"><button class="btn btn-ghost" type="button" id="cropAdminImage" disabled>จัดกรอบและบันทึกภาพ</button></div>
             </div>
           </div>
           <textarea id="adminHighlights" placeholder="จุดเด่น / ตัวละคร / เกียร์ (แยกด้วยเครื่องหมายจุลภาค , หรือขึ้นบรรทัดใหม่)"></textarea>

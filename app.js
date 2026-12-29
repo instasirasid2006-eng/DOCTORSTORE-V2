@@ -174,6 +174,7 @@ let topups = [];
 let orders = [];
 let editingProductId = null;
 let pendingAdminImageData = "";
+let adminCropImage = null;
 let pendingQrImageData = "";
 let pendingTmQrImageData = "";
 let pendingHomeImageData = "";
@@ -974,6 +975,9 @@ function setSettingQrPreview(src) {
 function clearAdminForm() {
   editingProductId = null;
   pendingAdminImageData = "";
+  adminCropImage = null;
+  if ($("#adminImageZoom")) $("#adminImageZoom").value = "1";
+  if ($("#cropAdminImage")) $("#cropAdminImage").disabled = true;
   ["#adminName", "#adminPrice", "#adminStock", "#adminBadge", "#adminEmoji", "#adminLevel", "#adminBind", "#adminImageUrl", "#adminImageFile", "#adminHighlights", "#adminDescription"].forEach(sel => {
     const el = $(sel);
     if (el) el.value = "";
@@ -1363,6 +1367,8 @@ document.addEventListener("click", async e => {
       $("#adminDescription").value = p.description || "";
       $("#adminImageFit").value = p.imageFit === "contain" ? "contain" : "cover";
       pendingAdminImageData = p.image || "";
+      adminCropImage = null;
+      if ($("#cropAdminImage")) $("#cropAdminImage").disabled = true;
       $("#adminImageUrl").value = (p.image || "").startsWith("http") ? p.image : "";
       setAdminImagePreview(p.image || "");
       $("#saveProduct").textContent = "อัปเดตสินค้า";
@@ -1433,7 +1439,11 @@ $("#adminImageFile")?.addEventListener("change", e => {
   const file = e.target.files?.[0];
   readFileAsDataURL(file, dataUrl => {
     pendingAdminImageData = dataUrl;
+    adminCropImage = new Image();
+    adminCropImage.onload = () => { if ($("#cropAdminImage")) $("#cropAdminImage").disabled = false; };
+    adminCropImage.src = dataUrl;
     if ($("#adminImageUrl")) $("#adminImageUrl").value = "";
+    if ($("#adminImageZoom")) $("#adminImageZoom").value = "1";
     setAdminImagePreview(dataUrl);
   });
 });
@@ -1442,6 +1452,8 @@ $("#adminImageUrl")?.addEventListener("input", e => {
   const url = e.target.value.trim();
   if (url) {
     pendingAdminImageData = url;
+    adminCropImage = null;
+    if ($("#cropAdminImage")) $("#cropAdminImage").disabled = true;
     if ($("#adminImageFile")) $("#adminImageFile").value = "";
     setAdminImagePreview(url);
   }
@@ -1449,9 +1461,34 @@ $("#adminImageUrl")?.addEventListener("input", e => {
 
 $("#clearAdminImage")?.addEventListener("click", () => {
   pendingAdminImageData = "";
+  adminCropImage = null;
+  if ($("#cropAdminImage")) $("#cropAdminImage").disabled = true;
   if ($("#adminImageFile")) $("#adminImageFile").value = "";
   if ($("#adminImageUrl")) $("#adminImageUrl").value = "";
   setAdminImagePreview("");
+});
+
+$("#adminImageZoom")?.addEventListener("input", e => {
+  const img = $("#adminImagePreview");
+  if (img && adminCropImage) img.style.transform = `scale(${Math.max(1, Number(e.target.value || 1))})`;
+});
+
+$("#cropAdminImage")?.addEventListener("click", () => {
+  if (!adminCropImage || !adminCropImage.naturalWidth) return toast("กรุณาเลือกรูปภาพก่อน");
+  const canvas = document.createElement("canvas");
+  canvas.width = 1200; canvas.height = 900;
+  const ctx = canvas.getContext("2d");
+  const iw = adminCropImage.naturalWidth, ih = adminCropImage.naturalHeight;
+  const baseScale = Math.max(canvas.width / iw, canvas.height / ih);
+  const scale = baseScale * Math.max(1, Number($("#adminImageZoom")?.value || 1));
+  const dw = iw * scale, dh = ih * scale;
+  ctx.drawImage(adminCropImage, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+  pendingAdminImageData = canvas.toDataURL("image/jpeg", 0.9);
+  setAdminImagePreview(pendingAdminImageData);
+  const preview = $("#adminImagePreview");
+  if (preview) preview.style.transform = "none";
+  if ($("#adminImageZoom")) $("#adminImageZoom").value = "1";
+  toast("จัดกรอบรูปเป็น 1200 × 900 แล้ว");
 });
 
 $("#settingQrFile")?.addEventListener("change", e => {
@@ -2036,12 +2073,12 @@ $("#saveProduct")?.addEventListener("click", async () => {
   const level = ($("#adminLevel")?.value || "").trim();
   const bind = ($("#adminBind")?.value || "").trim();
   const highlights = ($("#adminHighlights")?.value || "").trim();
-  const description = ($("#adminDescription")?.value || "").trim() || "รายละเอียดสินค้า";
+  const description = ($("#adminDescription")?.value || "").trim();
   const image = pendingAdminImageData || ($("#adminImageUrl")?.value || "").trim();
   const imageFit = $("#adminImageFit")?.value === "contain" ? "contain" : "cover";
 
-  if (!name || !price || price < 1 || Number.isNaN(stock) || stock < 0) {
-    return toast("กรุณากรอกชื่อ ราคา และสต็อกให้ถูกต้อง");
+  if (!name || !price || price < 1 || !description || Number.isNaN(stock) || stock < 0) {
+    return toast("กรุณากรอกชื่อสินค้า ราคา รายละเอียด และสต็อกให้ถูกต้อง");
   }
 
   if (editingProductId !== null) {
