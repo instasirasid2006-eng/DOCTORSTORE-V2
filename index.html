@@ -460,44 +460,31 @@
         </section>
         
       <section id="adminProducts" class="hidden">
-        <h3>เพิ่มสินค้า / แก้ไขสินค้า</h3>
-        <div class="admin-form">
+        <div class="admin-product-editor-head hidden" id="adminProductEditorHead"><h3 id="adminProductEditorTitle">เพิ่มสินค้า</h3><button class="btn btn-ghost" type="button" id="closeProductEditor">ปิดฟอร์ม</button></div>
+        <div class="admin-form hidden" id="adminProductForm">
           <input id="adminName" placeholder="ชื่อสินค้า">
           <select id="adminCategory"><option value="starter">เริ่มต้น</option><option value="premium">พร้อมเล่น</option><option value="rare">งานแรร์</option></select>
           <input id="adminPrice" type="number" min="1" placeholder="ราคา (บาท)">
           <input id="adminStock" type="number" min="0" placeholder="จำนวนสต็อก">
-          <input id="adminBadge" placeholder="ป้ายสินค้า เช่น ยอดนิยม">
-          <input id="adminEmoji" placeholder="อีโมจิสำรอง เช่น 🎮 👑 💎">
-          <input id="adminLevel" placeholder="เลเวล / แรงก์ (เช่น Lv.99 / Legend)">
           <input id="adminBind" placeholder="สถานะการผูก (เช่น ผูก Gmail พร้อมเปลี่ยน)">
-          <div class="admin-span-2">
-            <label class="mini-label" for="adminImageFit">การปรับรูปสินค้าให้พอดีกับกรอบ</label>
-            <select id="adminImageFit">
-              <option value="cover">เต็มกรอบ — ครอบตัดขอบอัตโนมัติ</option>
-              <option value="contain">แสดงรูปเต็ม — ไม่ตัดขอบ</option>
-            </select>
-            <small class="muted">ใช้กับรูปสินค้าและหน้ารายละเอียดสินค้า โดยขนาดกรอบยังเท่าเดิมทุกชิ้น</small>
-          </div>
           <div class="admin-span-2 image-upload-box product-image-editor">
             <label class="mini-label">รูปภาพสินค้า</label>
             <div class="image-input-row">
               <input id="adminImageFile" type="file" accept="image/*">
-              <input id="adminImageUrl" type="url" placeholder="หรือวางลิงก์รูป https://..."></input>
               <button class="btn btn-ghost" type="button" id="clearAdminImage">ลบรูป</button>
             </div>
             <div class="product-crop-layout">
               <div id="adminImagePreviewWrap" class="preview-wrap hidden">
                 <img id="adminImagePreview" alt="ตัวอย่างรูปสินค้าตามกรอบหน้าแรก">
               </div>
-              <div class="product-crop-help"><b>กรอบรูปมาตรฐาน 4:3</b><small>รูปที่บันทึกจะถูกตัดและปรับเป็นขนาด 1200 × 900 พิกเซล เพื่อให้แสดงในกรอบสินค้าได้พอดีกันทุกชิ้น</small><label for="adminImageZoom">ซูมภาพ</label><input id="adminImageZoom" type="range" min="1" max="3" step="0.05" value="1"><button class="btn btn-ghost" type="button" id="cropAdminImage" disabled>จัดกรอบและบันทึกภาพ</button></div>
+              <div class="product-crop-help"><b>กรอบรูปมาตรฐาน 16:10</b><small>รูปสินค้าทุกชิ้นจะถูกครอบตัดเป็น 1200 × 750 พิกเซล ให้ตรงกับกรอบรูปหน้าแรก</small><label for="adminImageZoom">ซูมภาพ</label><input id="adminImageZoom" type="range" min="1" max="3" step="0.05" value="1"><label for="adminImagePositionX">เลื่อนภาพแนวนอน</label><input id="adminImagePositionX" type="range" min="0" max="100" step="1" value="50"><label for="adminImagePositionY">เลื่อนภาพแนวตั้ง</label><input id="adminImagePositionY" type="range" min="0" max="100" step="1" value="50"><button class="btn btn-ghost" type="button" id="cropAdminImage" disabled>ครอบตัดภาพ 16:10 และบันทึก</button></div>
             </div>
           </div>
-          <textarea id="adminHighlights" placeholder="จุดเด่น / ตัวละคร / เกียร์ (แยกด้วยเครื่องหมายจุลภาค , หรือขึ้นบรรทัดใหม่)"></textarea>
           <textarea id="adminDescription" placeholder="รายละเอียดสินค้าเพิ่มเติม"></textarea>
           <button class="btn btn-primary" type="button" id="saveProduct">บันทึกสินค้า</button>
           <button class="btn btn-ghost" type="button" id="cancelEdit">ล้าง / ยกเลิกแก้ไข</button>
         </div>
-        <div class="admin-product-list-head"><div><h3>รายการสินค้าในร้าน</h3><small id="adminProductCount" class="muted">จัดการรายละเอียดและสต็อกสินค้า</small></div><div><input id="adminProductSearch" type="search" placeholder="ค้นหาชื่อสินค้า..."><select id="adminProductFilter"><option value="all">ทุกสถานะ</option><option value="available">มีสต็อก</option><option value="empty">สินค้าหมด</option></select></div></div>
+        <div class="admin-product-list-head"><div><h3>รายการสินค้าในร้าน</h3><small id="adminProductCount" class="muted">จัดการรายละเอียดและสต็อกสินค้า</small></div><button class="btn btn-primary" type="button" id="newAdminProduct">+ เพิ่มสินค้า</button><div><input id="adminProductSearch" type="search" placeholder="ค้นหาชื่อสินค้า..."><select id="adminProductFilter"><option value="all">ทุกสถานะ</option><option value="available">มีสต็อก</option><option value="empty">สินค้าหมด</option></select></div></div>
         <div id="adminProductList" class="admin-list"></div>
       </section>
       
