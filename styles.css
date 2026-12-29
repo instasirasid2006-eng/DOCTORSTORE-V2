@@ -3817,3 +3817,89 @@ body.admin-page-active #adminProducts #adminImagePreviewWrap { aspect-ratio:16/1
 body.admin-page-active #adminProducts #adminImagePreview { object-fit:cover !important; }
 body.admin-page-active .ds-content #adminProductList .admin-product-card-thumb { aspect-ratio:16/10 !important; height:auto !important; width:112px !important; min-width:112px !important; }
 .product-visual, .product-visual img { aspect-ratio:16/10 !important; }
+
+
+/* DoctorStore product editor: clear, high-contrast labels and Photos-like crop UI */
+body.admin-page-active #adminProducts .product-crop-layout {
+  display:grid !important;
+  grid-template-columns:minmax(0,1.35fr) minmax(240px,1fr);
+  gap:18px;
+  align-items:start;
+}
+body.admin-page-active #adminProducts .product-crop-stage-column { min-width:0; }
+body.admin-page-active #adminProducts #adminImagePreviewWrap.product-crop-stage {
+  position:relative !important;
+  display:block !important;
+  width:100% !important;
+  aspect-ratio:16/10 !important;
+  height:auto !important;
+  max-height:none !important;
+  margin:8px 0 0 !important;
+  overflow:hidden !important;
+  border:2px solid #8da6c8 !important;
+  border-radius:12px !important;
+  background:#080e1b !important;
+  cursor:grab;
+  touch-action:none;
+}
+body.admin-page-active #adminProducts #adminImagePreviewWrap.product-crop-stage.is-dragging { cursor:grabbing; }
+body.admin-page-active #adminProducts #adminImagePreview {
+  position:absolute !important;
+  display:block !important;
+  max-width:none !important;
+  max-height:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  object-fit:fill !important;
+  pointer-events:none;
+  user-select:none;
+}
+body.admin-page-active #adminProducts .product-crop-grid {
+  position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(to right,transparent 33.1%,rgba(255,255,255,.22) 33.3%,transparent 33.6%,transparent 66.4%,rgba(255,255,255,.22) 66.7%,transparent 67%),
+    linear-gradient(to bottom,transparent 33.1%,rgba(255,255,255,.22) 33.3%,transparent 33.6%,transparent 66.4%,rgba(255,255,255,.22) 66.7%,transparent 67%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);
+}
+body.admin-page-active #adminProducts .crop-stage-caption {
+  display:block; margin-top:7px; color:#d4deee !important; font-size:12px; font-weight:600;
+}
+body.admin-page-active #adminProducts .product-crop-help {
+  display:flex; flex-direction:column; gap:12px;
+  padding:14px; border-radius:12px;
+  background:#111c30 !important; border:1px solid #344766 !important;
+  color:#f1f5fb !important;
+}
+body.admin-page-active #adminProducts .product-crop-help b,
+body.admin-page-active #adminProducts .product-crop-help label {
+  color:#f8fbff !important; font-weight:700;
+}
+body.admin-page-active #adminProducts .product-crop-help small {
+  color:#d2dced !important; line-height:1.65;
+}
+body.admin-page-active #adminProducts .product-crop-help input[type=range] { width:100%; accent-color:#16b8e6; }
+body.admin-page-active #adminProducts #resetAdminCrop { color:#eaf2ff !important; border:1px solid #526782 !important; }
+body.admin-page-active #adminProducts #cropAdminImage { color:#fff !important; font-weight:700; }
+body.admin-page-active #adminProducts #cropAdminImage:disabled { opacity:.55; }
+body.admin-page-active #adminProducts #saveProduct:disabled { opacity:.7; cursor:wait; }
+body.admin-page-active #adminProducts .mini-label,
+body.admin-page-active #adminProducts .admin-form label,
+body.admin-page-active #adminProducts .admin-form small {
+  color:#dce7f7 !important;
+}
+.ds-brand-icon { overflow:hidden; padding:0 !important; }
+.ds-brand-icon img { width:100%; height:100%; display:block; object-fit:cover; border-radius:inherit; }
+@media(max-width:760px) {
+  body.admin-page-active #adminProducts .product-crop-layout { grid-template-columns:1fr !important; }
+}
+
+body.admin-page-active #adminProducts .admin-form input::placeholder,
+body.admin-page-active #adminProducts .admin-form textarea::placeholder {
+  color:#66758d !important; opacity:1;
+}
+body.admin-page-active #adminProducts .admin-form input,
+body.admin-page-active #adminProducts .admin-form textarea,
+body.admin-page-active #adminProducts .admin-form select {
+  color:#172033 !important;
+}
+body.admin-page-active #adminProducts .product-crop-help small,
+body.admin-page-active #adminProducts .crop-stage-caption { text-shadow:none !important; }

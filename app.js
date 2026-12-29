@@ -1428,18 +1428,27 @@ document.addEventListener("click", async e => {
   }
 });
 
-// Image upload & URL preview handlers
+// Image upload & Photos-style draggable 16:10 crop editor.
+let adminCropPanX = 0.5;
+let adminCropPanY = 0.5;
+let adminCropPointer = null;
+
 $("#adminImageFile")?.addEventListener("change", e => {
   const file = e.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) return toast("กรุณาเลือกไฟล์รูปภาพ");
   readFileAsDataURL(file, dataUrl => {
-    pendingAdminImageData = dataUrl;
     adminCropImage = new Image();
-    adminCropImage.onload = () => { if ($("#cropAdminImage")) $("#cropAdminImage").disabled = false; };
+    adminCropImage.onload = () => {
+      adminCropPanX = 0.5;
+      adminCropPanY = 0.5;
+      if ($("#adminImageZoom")) $("#adminImageZoom").value = "1";
+      if ($("#cropAdminImage")) $("#cropAdminImage").disabled = false;
+      setAdminImagePreview(dataUrl);
+      requestAnimationFrame(updateAdminCropPreview);
+    };
+    adminCropImage.onerror = () => toast("เปิดรูปภาพนี้ไม่ได้ กรุณาเลือกรูปอื่น");
     adminCropImage.src = dataUrl;
-    if ($("#adminImageZoom")) $("#adminImageZoom").value = "1";
-    if ($("#adminImagePositionX")) $("#adminImagePositionX").value = "50";
-    if ($("#adminImagePositionY")) $("#adminImagePositionY").value = "50";
-    setAdminImagePreview(dataUrl);
   });
 });
 
@@ -1451,42 +1460,94 @@ $("#clearAdminImage")?.addEventListener("click", () => {
   setAdminImagePreview("");
 });
 
-function updateAdminCropPreview() {
-  const img = $("#adminImagePreview");
-  if (!img || !adminCropImage) return;
+function getAdminCropMetrics() {
+  const stage = $("#adminImagePreviewWrap");
+  if (!stage || !adminCropImage?.naturalWidth) return null;
+  const rect = stage.getBoundingClientRect();
+  const width = Math.max(1, rect.width), height = Math.max(1, rect.height);
+  const baseScale = Math.max(width / adminCropImage.naturalWidth, height / adminCropImage.naturalHeight);
   const zoom = Math.max(1, Number($("#adminImageZoom")?.value || 1));
-  const x = Number($("#adminImagePositionX")?.value ?? 50);
-  const y = Number($("#adminImagePositionY")?.value ?? 50);
-  img.style.transform = `scale(${zoom})`;
-  img.style.objectPosition = `${x}% ${y}%`;
+  const drawWidth = adminCropImage.naturalWidth * baseScale * zoom;
+  const drawHeight = adminCropImage.naturalHeight * baseScale * zoom;
+  const maxX = Math.max(0, drawWidth - width), maxY = Math.max(0, drawHeight - height);
+  return { width, height, drawWidth, drawHeight, maxX, maxY,
+    left: -maxX * adminCropPanX, top: -maxY * adminCropPanY };
 }
-["#adminImageZoom", "#adminImagePositionX", "#adminImagePositionY"].forEach(selector => {
-  $(selector)?.addEventListener("input", updateAdminCropPreview);
+function updateAdminCropPreview() {
+  const img = $("#adminImagePreview"), stage = $("#adminImagePreviewWrap");
+  if (!img || !stage || !adminCropImage?.naturalWidth) return;
+  const m = getAdminCropMetrics();
+  if (!m) return;
+  img.style.width = `${m.drawWidth}px`;
+  img.style.height = `${m.drawHeight}px`;
+  img.style.maxWidth = "none";
+  img.style.maxHeight = "none";
+  img.style.objectFit = "fill";
+  img.style.left = `${m.left}px`;
+  img.style.top = `${m.top}px`;
+  img.style.transform = "none";
+  stage.classList.add("is-cropping");
+}
+$("#adminImageZoom")?.addEventListener("input", updateAdminCropPreview);
+$("#resetAdminCrop")?.addEventListener("click", () => {
+  adminCropPanX = 0.5; adminCropPanY = 0.5;
+  if ($("#adminImageZoom")) $("#adminImageZoom").value = "1";
+  updateAdminCropPreview();
 });
+const adminCropStage = $("#adminImagePreviewWrap");
+adminCropStage?.addEventListener("pointerdown", e => {
+  if (!adminCropImage?.naturalWidth) return;
+  adminCropPointer = { x: e.clientX, y: e.clientY };
+  adminCropStage.setPointerCapture?.(e.pointerId);
+  adminCropStage.classList.add("is-dragging");
+  e.preventDefault();
+});
+adminCropStage?.addEventListener("pointermove", e => {
+  if (!adminCropPointer) return;
+  const m = getAdminCropMetrics();
+  if (!m) return;
+  const dx = e.clientX - adminCropPointer.x, dy = e.clientY - adminCropPointer.y;
+  adminCropPointer = { x: e.clientX, y: e.clientY };
+  if (m.maxX) adminCropPanX = Math.max(0, Math.min(1, adminCropPanX - dx / m.maxX));
+  if (m.maxY) adminCropPanY = Math.max(0, Math.min(1, adminCropPanY - dy / m.maxY));
+  updateAdminCropPreview();
+});
+function stopAdminCropPointer() {
+  adminCropPointer = null;
+  adminCropStage?.classList.remove("is-dragging");
+}
+adminCropStage?.addEventListener("pointerup", stopAdminCropPointer);
+adminCropStage?.addEventListener("pointercancel", stopAdminCropPointer);
+adminCropStage?.addEventListener("lostpointercapture", stopAdminCropPointer);
 
 $("#cropAdminImage")?.addEventListener("click", () => {
-  if (!adminCropImage || !adminCropImage.naturalWidth) return toast("กรุณาเลือกรูปภาพจากเครื่องก่อน");
+  if (!adminCropImage?.naturalWidth) return toast("กรุณาเลือกรูปภาพจากเครื่องก่อน");
   const canvas = document.createElement("canvas");
-  canvas.width = 1200; canvas.height = 750; // 16:10 เหมือนกรอบรูปหน้าแรก
+  canvas.width = 1200; canvas.height = 750;
   const ctx = canvas.getContext("2d");
-  const iw = adminCropImage.naturalWidth, ih = adminCropImage.naturalHeight;
-  const baseScale = Math.max(canvas.width / iw, canvas.height / ih);
-  const scale = baseScale * Math.max(1, Number($("#adminImageZoom")?.value || 1));
-  const dw = iw * scale, dh = ih * scale;
+  if (!ctx) return toast("เบราว์เซอร์ไม่รองรับการครอบตัดภาพ");
+  const zoom = Math.max(1, Number($("#adminImageZoom")?.value || 1));
+  const baseScale = Math.max(canvas.width / adminCropImage.naturalWidth, canvas.height / adminCropImage.naturalHeight);
+  const dw = adminCropImage.naturalWidth * baseScale * zoom;
+  const dh = adminCropImage.naturalHeight * baseScale * zoom;
   const maxX = Math.max(0, dw - canvas.width), maxY = Math.max(0, dh - canvas.height);
-  const x = Number($("#adminImagePositionX")?.value ?? 50) / 100;
-  const y = Number($("#adminImagePositionY")?.value ?? 50) / 100;
-  ctx.drawImage(adminCropImage, -maxX * x, -maxY * y, dw, dh);
-  pendingAdminImageData = canvas.toDataURL("image/jpeg", 0.92);
-  setAdminImagePreview(pendingAdminImageData);
-  const preview = $("#adminImagePreview");
-  if (preview) { preview.style.transform = "none"; preview.style.objectPosition = "50% 50%"; }
-  if ($("#adminImageZoom")) $("#adminImageZoom").value = "1";
-  if ($("#adminImagePositionX")) $("#adminImagePositionX").value = "50";
-  if ($("#adminImagePositionY")) $("#adminImagePositionY").value = "50";
-  adminCropImage = null;
-  $("#cropAdminImage").disabled = true;
-  toast("ครอบตัดภาพเป็น 1200 × 750 (16:10) แล้ว");
+  ctx.drawImage(adminCropImage, -maxX * adminCropPanX, -maxY * adminCropPanY, dw, dh);
+  canvas.toBlob(blob => {
+    if (!blob) return toast("สร้างภาพที่ครอบตัดไม่สำเร็จ");
+    const reader = new FileReader();
+    reader.onload = () => {
+      pendingAdminImageData = reader.result;
+      setAdminImagePreview(pendingAdminImageData);
+      const img = $("#adminImagePreview");
+      if (img) { img.style.cssText = "width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;left:0;top:0;transform:none"; }
+      adminCropImage = null;
+      if ($("#cropAdminImage")) $("#cropAdminImage").disabled = true;
+      if ($("#adminImageFile")) $("#adminImageFile").value = "";
+      $("#adminImagePreviewWrap")?.classList.remove("is-cropping");
+      toast("ใช้ภาพที่ครอบตัด 16:10 แล้ว");
+    };
+    reader.readAsDataURL(blob);
+  }, "image/jpeg", 0.92);
 });
 
 $("#settingQrFile")?.addEventListener("change", e => {
@@ -2062,6 +2123,11 @@ $("#adminLoginBtn")?.addEventListener("click", async () => {
 });
 
 $("#saveProduct")?.addEventListener("click", async () => {
+  const saveButton = $("#saveProduct");
+  if (saveButton?.disabled) return;
+  const oldText = saveButton?.textContent || "บันทึกสินค้า";
+  if (saveButton) { saveButton.disabled = true; saveButton.textContent = "กำลังบันทึก..."; }
+  try {
   const name = ($("#adminName")?.value || "").trim();
   const category = $("#adminCategory")?.value || "starter";
   const price = Number($("#adminPrice")?.value);
@@ -2119,8 +2185,16 @@ $("#saveProduct")?.addEventListener("click", async () => {
   renderProducts();
   renderAdminProducts();
   toast("บันทึกสินค้าลงฐานข้อมูลแล้ว");
+  } catch (error) {
+    console.error("DoctorStore save product error:", error);
+    toast("บันทึกสินค้าไม่สำเร็จ: " + (error?.message || "เกิดข้อผิดพลาด"));
+  } finally {
+    if (saveButton) {
+      saveButton.disabled = false;
+      saveButton.textContent = editingProductId !== null ? "บันทึกการแก้ไข" : "บันทึกสินค้า";
+    }
+  }
 });
-
 $("#cancelEdit")?.addEventListener("click", clearAdminForm);
 
 $("#mobileMenu")?.addEventListener("click", () => $("#mobileNav")?.classList.toggle("open"));

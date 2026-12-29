@@ -282,7 +282,7 @@
 
     <aside class="ds-sidebar" id="dsSidebar" aria-label="เมนูผู้ดูแลระบบ">
       <div class="ds-brand">
-        <div class="ds-brand-icon" aria-hidden="true">🎮</div>
+        <div class="ds-brand-icon"><img src="/doctorstore-store-brand.webp" alt="DoctorStore"></div>
         <div class="ds-brand-text">
           <div class="ds-brand-title">DoctorStore Admin</div>
           
@@ -474,10 +474,21 @@
               <button class="btn btn-ghost" type="button" id="clearAdminImage">ลบรูป</button>
             </div>
             <div class="product-crop-layout">
-              <div id="adminImagePreviewWrap" class="preview-wrap hidden">
-                <img id="adminImagePreview" alt="ตัวอย่างรูปสินค้าตามกรอบหน้าแรก">
+              <div class="product-crop-stage-column">
+                <div id="adminImagePreviewWrap" class="preview-wrap hidden product-crop-stage">
+                  <img id="adminImagePreview" alt="ตัวอย่างภาพที่กำลังครอบตัด ลากภาพเพื่อจัดตำแหน่ง">
+                  <span class="product-crop-grid" aria-hidden="true"></span>
+                </div>
+                <small class="crop-stage-caption">ลากภาพเพื่อเลื่อนตำแหน่งภายในกรอบ</small>
               </div>
-              <div class="product-crop-help"><b>กรอบรูปมาตรฐาน 16:10</b><small>รูปสินค้าทุกชิ้นจะถูกครอบตัดเป็น 1200 × 750 พิกเซล ให้ตรงกับกรอบรูปหน้าแรก</small><label for="adminImageZoom">ซูมภาพ</label><input id="adminImageZoom" type="range" min="1" max="3" step="0.05" value="1"><label for="adminImagePositionX">เลื่อนภาพแนวนอน</label><input id="adminImagePositionX" type="range" min="0" max="100" step="1" value="50"><label for="adminImagePositionY">เลื่อนภาพแนวตั้ง</label><input id="adminImagePositionY" type="range" min="0" max="100" step="1" value="50"><button class="btn btn-ghost" type="button" id="cropAdminImage" disabled>ครอบตัดภาพ 16:10 และบันทึก</button></div>
+              <div class="product-crop-help">
+                <b>ครอบตัดแบบแอปรูปภาพ</b>
+                <small>ลากภาพเพื่อจัดตำแหน่ง หรือเลื่อนแถบซูม จากนั้นกดใช้ภาพ ภาพสินค้าทุกชิ้นจะถูกบันทึกขนาด 1200 × 750 พิกเซล (16:10)</small>
+                <label for="adminImageZoom">ซูมภาพ</label>
+                <input id="adminImageZoom" type="range" min="1" max="4" step="0.01" value="1">
+                <button class="btn btn-ghost" type="button" id="resetAdminCrop">คืนค่าภาพ</button>
+                <button class="btn btn-primary" type="button" id="cropAdminImage" disabled>ใช้ภาพที่ครอบตัด</button>
+              </div>
             </div>
           </div>
           <textarea id="adminDescription" placeholder="รายละเอียดสินค้าเพิ่มเติม"></textarea>
