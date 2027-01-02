@@ -1350,10 +1350,11 @@ document.addEventListener("click", async e => {
     if (!confirm("ยืนยันลบกล่องสุ่มนี้? กล่องที่มีประวัติสุ่มแล้วจะลบไม่ได้")) return;
     try { const response=await fetch(`/api/admin/lucky-box/${encodeURIComponent(selectedLuckyBoxId)}`,{method:"DELETE",credentials:"same-origin"}); const result=await response.json().catch(()=>({})); if(!response.ok) throw new Error(result.error||"ลบไม่สำเร็จ"); selectedLuckyBoxId=""; await loadAdminLuckyBox(); await hydrateLuckyBoxPublic(); renderProducts(); toast("ลบกล่องแล้ว"); } catch(error){toast(error.message);}
   }
-  const adminThemeToggle = e.target.closest("#adminThemeToggle");
+  const adminThemeToggle = e.target.closest("#adminThemeToggle, #adminThemeToggleDashboard");
   if (adminThemeToggle) {
-    document.body.classList.toggle("light-theme");
-    adminThemeToggle.textContent = document.body.classList.contains("light-theme") ? "☾ ธีม" : "☼ ธีม";
+    const next = document.body.classList.contains("light-theme") ? "dark" : "light";
+    try { localStorage.setItem("ds_theme", next); } catch {}
+    applyTheme(next);
   }
 
   // เปิด/ปิดฟอร์มสินค้าเมื่อผู้ใช้สั่งเท่านั้น
@@ -1464,7 +1465,7 @@ function openProductCropper(image) {
   box.addEventListener("cancel", e => { e.preventDefault(); close(); });
   box.querySelector('[data-a="cancel"]').onclick = close;
   box.querySelector('[data-a="ok"]').onclick = () => {
-    pendingAdminImageData = canvas.toDataURL("image/jpeg", 0.9);
+    pendingAdminImageData = canvas.toDataURL("image/jpeg", 0.82);
     setAdminImagePreview(pendingAdminImageData);
     close();
     toast("ครอบตัดรูปแล้ว กดบันทึกสินค้าเพื่อยืนยัน");
@@ -2083,8 +2084,8 @@ $("#saveProduct")?.addEventListener("click", async () => {
     const badge = categoryName(category);
     const bind = ($("#adminBind")?.value || "").trim();
     const description = ($("#adminDescription")?.value || "").trim();
-    if (!name || !Number.isFinite(price) || price < 1 || !description || !Number.isInteger(stock) || stock < 0) {
-      toast("กรุณากรอกชื่อสินค้า ราคา รายละเอียด และสต็อกให้ถูกต้อง");
+    if (!name || !Number.isFinite(price) || price < 1 || !Number.isInteger(stock) || stock < 0) {
+      toast("กรุณากรอกชื่อสินค้า ราคา และสต็อกให้ถูกต้อง");
       return;
     }
 
@@ -2103,7 +2104,7 @@ $("#saveProduct")?.addEventListener("click", async () => {
       highlights: current?.highlights || "",
       image: pendingAdminImageData || current?.image || "",
       imageFit: "cover",
-      description
+      description: description || current?.description || ""
     };
     const nextProducts = wasEditing
       ? products.map(item => item.id === targetId ? nextProduct : item)
@@ -2150,9 +2151,14 @@ function applyTheme(mode) {
   const light = mode === "light";
   document.body.classList.toggle("light-theme", light);
   if (themeToggle) {
-    themeToggle.querySelector(".theme-icon").textContent = light ? "🌙" : "☀️";
+    const icon = themeToggle.querySelector(".theme-icon");
+    if (icon) icon.textContent = light ? "🌙" : "☀️";
     themeToggle.setAttribute("aria-label", light ? "เปลี่ยนเป็นโหมดกลางคืน" : "เปลี่ยนเป็นโหมดกลางวัน");
   }
+  document.querySelectorAll("#adminThemeToggle, #adminThemeToggleDashboard").forEach(button => {
+    button.textContent = light ? "🌙 โหมดกลางคืน" : "☀️ โหมดกลางวัน";
+    button.setAttribute("aria-label", light ? "เปลี่ยนเป็นโหมดกลางคืน" : "เปลี่ยนเป็นโหมดกลางวัน");
+  });
 }
 let savedTheme = "dark";
 try { savedTheme = localStorage.getItem("ds_theme") || "dark"; } catch {}

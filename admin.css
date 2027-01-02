@@ -41,3 +41,47 @@
 #adminModal .ds-content>section,#adminModal .admin-product-editor-head,#adminModal .image-upload-box{background:#fff!important;border-color:#e3e8f0!important;color:#172033!important}
 #adminModal .ds-content>section{border-radius:12px;padding:14px;box-shadow:none!important}
 #adminModal :is(.mini-label,.crop-stage-caption,#adminProductEditorTitle){color:#172033!important}
+
+/* DoctorStore admin theme sync: all dashboard text and surfaces follow the storefront theme. */
+.admin-theme-toggle{white-space:nowrap;min-height:38px;font-weight:700}
+body.admin-page-active:not(.light-theme) #adminModal,
+body.admin-page-active:not(.light-theme) #adminModal .ds-main,
+body.admin-page-active:not(.light-theme) #adminModal .ds-content{background:#080d18!important;color:#e8eef8!important}
+body.admin-page-active:not(.light-theme) #adminModal .ds-sidebar,
+body.admin-page-active:not(.light-theme) #adminModal .ds-topbar,
+body.admin-page-active:not(.light-theme) #adminModal :is(.ds-card,.ds-kpi-card,.ds-alert-card,.ds-mini-box,.admin-stat-card,.admin-form,#adminProducts>section){background:#111c30!important;color:#e8eef8!important;border-color:#263751!important}
+body.admin-page-active:not(.light-theme) #adminModal :is(h1,h2,h3,h4,p,label,b,strong,span,small,.ds-brand-title,.ds-nav-btn,.ds-footer-btn,.ds-page-sub,.ds-kpi-label){color:#e8eef8!important}
+body.admin-page-active:not(.light-theme) #adminModal .muted,
+body.admin-page-active:not(.light-theme) #adminModal small{color:#aab8cc!important}
+body.admin-page-active:not(.light-theme) #adminModal .ds-nav-btn.active{background:#16365a!important;color:#67c7ff!important}
+body.admin-page-active:not(.light-theme) #adminModal :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background:#0b1424!important;color:#f4f8ff!important;border-color:#3a506e!important}
+body.admin-page-active:not(.light-theme) #adminModal .btn-ghost{background:#17243a!important;color:#e8eef8!important;border-color:#3a506e!important}
+body.admin-page-active.light-theme #adminModal,
+body.admin-page-active.light-theme #adminModal .ds-main,
+body.admin-page-active.light-theme #adminModal .ds-content{background:#f5f7fb!important;color:#202b3c!important}
+body.admin-page-active.light-theme #adminModal .ds-sidebar,
+body.admin-page-active.light-theme #adminModal .ds-topbar,
+body.admin-page-active.light-theme #adminModal :is(.ds-card,.ds-kpi-card,.ds-alert-card,.ds-mini-box,.admin-stat-card,.admin-form,#adminProducts>section){background:#fff!important;color:#202b3c!important;border-color:#dce3ed!important}
+body.admin-page-active.light-theme #adminModal :is(h1,h2,h3,h4,p,label,b,strong,span,small,.ds-brand-title,.ds-nav-btn,.ds-footer-btn,.ds-page-sub,.ds-kpi-label){color:#263449!important}
+body.admin-page-active.light-theme #adminModal .muted,
+body.admin-page-active.light-theme #adminModal small{color:#65748a!important}
+body.admin-page-active.light-theme #adminModal :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background:#fff!important;color:#202b3c!important;border-color:#cbd5e1!important}
+body.admin-page-active.light-theme #adminModal .ds-nav-btn.active{background:#e8f2ff!important;color:#1459a6!important}
+body.admin-page-active.light-theme .admin-login-page{background:radial-gradient(circle at 80% 10%,#d9f2ff,transparent 45%),#f3f7fc!important;color:#202b3c!important}
+body.admin-page-active.light-theme .admin-login-page .feature-body{background:#fff!important;border-color:#dce3ed!important;color:#202b3c!important}
+body.admin-page-active.light-theme .admin-login-page :is(h2,b,label,small){color:#263449!important}
+body.admin-page-active.light-theme .admin-login-page .field-label input{background:#fff!important;color:#202b3c!important;border-color:#cbd5e1!important}
+body.admin-page-active:not(.light-theme) .admin-login-page :is(h2,b,label,small){color:#e8eef8!important}
+body.admin-page-active:not(.light-theme) .admin-login-page .field-label input{background:#fff!important;color:#172033!important}
+/* Product image crop preview always stays visible at the same 16:10 ratio. */
+#adminImagePreviewWrap{display:block;max-width:420px;width:100%;aspect-ratio:16/10;overflow:hidden;border-radius:12px;background:#101827;border:1px solid #52647d}
+#adminImagePreviewWrap.hidden{display:none!important}
+#adminImagePreview{display:block;width:100%;height:100%;object-fit:cover}
+/* Login layout: stack the heading above the password card instead of placing it beside it. */
+.admin-login-page{flex-direction:column!important;gap:0!important}
+.admin-login-page .modal-head{width:min(460px,100%)!important;padding:0 0 12px!important;box-sizing:border-box}
+.admin-login-page .modal-head h2{font-size:clamp(20px,3vw,26px)!important;font-weight:800!important;letter-spacing:0!important}
+.admin-login-page .modal-head small{font-size:11px!important;font-weight:800!important;letter-spacing:.14em!important}
+.admin-login-page .feature-body{box-sizing:border-box}
+body.admin-page-active:not(.light-theme) .admin-login-page .inline-message{color:#cbd5e1!important}
+body.admin-page-active.light-theme .admin-login-page .inline-message{color:#526176!important}
