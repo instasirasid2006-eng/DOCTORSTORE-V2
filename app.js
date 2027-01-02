@@ -159,10 +159,17 @@ async function hydrateAdminStore() {
   return Object.keys(d);
 }
 
-function readFileAsDataURL(file, cb) {
-  if (!file || !file.type.startsWith("image/")) return;
+function readFileAsDataURL(file, cb, onError = () => {}) {
+  if (!file || !String(file.type || "").startsWith("image/")) {
+    onError(new Error("กรุณาเลือกไฟล์รูปภาพ"));
+    return;
+  }
   const reader = new FileReader();
-  reader.onload = () => cb(reader.result);
+  reader.onload = () => {
+    try { cb(reader.result); } catch (error) { onError(error); }
+  };
+  reader.onerror = () => onError(new Error("อ่านไฟล์รูปภาพไม่สำเร็จ กรุณาลองใหม่"));
+  reader.onabort = () => onError(new Error("ยกเลิกการอ่านไฟล์รูปภาพ"));
   reader.readAsDataURL(file);
 }
 
@@ -1125,7 +1132,13 @@ async function renderAdminOrders() {
     list.innerHTML = `<p class="muted">${escapeHtml(error.message || "โหลดคำสั่งซื้อไม่สำเร็จ")}</p>`;
     return;
   }
-  list.innerHTML = orders.length ? orders.map(o => `
+  const pagination = $("#adminOrderPagination");
+  if (!orders.length) {
+    if (pagination) pagination.innerHTML = "";
+    list.innerHTML = `<div class="admin-empty-state" role="status">${orderCode ? "ไม่พบคำสั่งซื้อนี้" : "ยังไม่มีคำสั่งซื้อในระบบ"}</div>`;
+    return;
+  }
+  list.innerHTML = orders.map(o => `
     <article class="admin-item admin-order-card">
       <div class="admin-order-main">
         <div class="admin-order-heading">
@@ -1135,7 +1148,7 @@ async function renderAdminOrders() {
         <small>สมาชิก: ${escapeHtml(o.member || "-")} ${o.memberCode ? `· ${escapeHtml(o.memberCode)}` : ""}</small>
         <small>${escapeHtml(o.date || "-")} · ${(o.items || []).map(x => escapeHtml(x.name)).join(", ")}</small>
       </div>
-    </article>`).join("") : `<p class="muted">${orderCode ? "ไม่พบรหัสคำสั่งซื้อที่ตรงกัน" : "ยังไม่มีคำสั่งซื้อในฐานข้อมูล"}</p>`;
+    </article>`).join("");
 }
 
 
@@ -1494,31 +1507,74 @@ function openProductCropper(image) {
   };
   canvas.onpointerup = canvas.onpointercancel = e => { pts.delete(e.pointerId); dist = 0; };
   zoom.oninput = () => zoomTo(min * Number(zoom.value));
-  const close = () => { adminCropImage = null; if ($("#adminImageFile")) $("#adminImageFile").value = ""; box.close(); box.remove(); };
-  box.addEventListener("cancel", e => { e.preventDefault(); close(); });
-  box.querySelector('[data-a="cancel"]').onclick = close;
-  box.querySelector('[data-a="ok"]').onclick = () => {
-    pendingAdminImageData = canvas.toDataURL("image/jpeg", 0.82);
-    setAdminImagePreview(pendingAdminImageData);
-    close();
-    toast("ครอบตัดรูปแล้ว กดบันทึกสินค้าเพื่อยืนยัน");
+  let closed = false;
+  const close = (clearInput = true) => {
+    if (closed) return;
+    closed = true;
+    adminCropImage = null;
+    if (clearInput && $("#adminImageFile")) $("#adminImageFile").value = "";
+    try { if (box.open) box.close(); } catch {}
+    box.remove();
   };
-  box.showModal(); draw();
+  const cancelCrop = () => {
+    const current = editingProductId !== null ? products.find(item => item.id === editingProductId) : null;
+    setAdminImagePreview(pendingAdminImageData || current?.image || "");
+    close();
+  };
+  box.addEventListener("cancel", e => { e.preventDefault(); cancelCrop(); });
+  box.addEventListener("close", () => { if (!closed) cancelCrop(); });
+  box.querySelector('[data-a="cancel"]').onclick = cancelCrop;
+  box.querySelector('[data-a="ok"]').onclick = () => {
+    try {
+      pendingAdminImageData = canvas.toDataURL("image/jpeg", 0.82);
+      setAdminImagePreview(pendingAdminImageData);
+      close();
+      toast("ครอบตัดรูปแล้ว กดบันทึกสินค้าเพื่อยืนยัน");
+    } catch (error) {
+      toast("ประมวลผลรูปภาพไม่สำเร็จ กรุณาเลือกรูปที่มีขนาดเล็กลง");
+      console.error("DoctorStore crop error:", error);
+    }
+  };
+  try {
+    if (!box.isConnected) document.body.appendChild(box);
+    box.showModal();
+    draw();
+  } catch (error) {
+    close();
+    throw new Error("เปิดหน้าครอบตัดรูปไม่ได้ กรุณาลองเลือกรูปอีกครั้ง");
+  }
 }
 
 $("#adminImageFile")?.addEventListener("change", e => {
   const file = e.target.files?.[0];
   if (!file) return;
-  if (!file.type.startsWith("image/")) return toast("กรุณาเลือกไฟล์รูปภาพ");
+  if (!String(file.type || "").startsWith("image/")) { toast("กรุณาเลือกไฟล์รูปภาพ"); e.target.value = ""; return; }
+  if (file.size > 10 * 1024 * 1024) { toast("รูปภาพต้องมีขนาดไม่เกิน 10 MB"); e.target.value = ""; return; }
   readFileAsDataURL(file, dataUrl => {
+    // Show the selected image immediately so the editor never appears blank while decoding.
+    setAdminImagePreview(dataUrl);
     const image = new Image();
     image.onload = () => {
-      adminCropImage = image;
-      openProductCropper(image);
+      try {
+        if (!image.naturalWidth || !image.naturalHeight) throw new Error("ไฟล์รูปภาพไม่มีขนาดที่ถูกต้อง");
+        adminCropImage = image;
+        openProductCropper(image);
+      } catch (error) {
+        adminCropImage = null;
+        e.target.value = "";
+        const current = editingProductId !== null ? products.find(item => item.id === editingProductId) : null;
+        setAdminImagePreview(pendingAdminImageData || current?.image || "");
+        toast(error.message || "เปิดรูปภาพนี้ไม่ได้ กรุณาเลือกรูปอื่น");
+      }
     };
-    image.onerror = () => toast("เปิดรูปภาพนี้ไม่ได้ กรุณาเลือกรูปอื่น");
+    image.onerror = () => {
+      adminCropImage = null; e.target.value = "";
+      const current = editingProductId !== null ? products.find(item => item.id === editingProductId) : null;
+      setAdminImagePreview(pendingAdminImageData || current?.image || "");
+      toast("เปิดรูปภาพนี้ไม่ได้ กรุณาเลือกรูปอื่น");
+    };
     image.src = dataUrl;
-  });
+  }, error => { e.target.value = ""; toast(error.message || "อ่านไฟล์รูปภาพไม่สำเร็จ"); });
 });
 
 $("#clearAdminImage")?.addEventListener("click", () => {
