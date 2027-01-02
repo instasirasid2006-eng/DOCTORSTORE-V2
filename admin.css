@@ -1,0 +1,31 @@
+/* ธีมหลังบ้าน: โหลดหลัง styles.css มีผลเฉพาะ #adminModal (ลบบรรทัด link ใน index.html เพื่อกลับแบบเดิม) */
+#adminModal{--a-ink:#172033;--a-mute:#64748b;--a-line:#e3e8f0;--a-blue:#1d5fd1;--a-soft:#eef4ff;color:var(--a-ink);background:#f7f9fc}
+#adminModal .ds-sidebar{background:#fff!important;border-right:1px solid var(--a-line);box-shadow:none!important}
+#adminModal .ds-brand-title{color:var(--a-ink)!important;font-size:15px}
+#adminModal .ds-nav-btn,#adminModal .ds-footer-btn{min-height:42px;border:0!important;border-radius:8px!important;background:transparent!important;color:#3b475c!important;box-shadow:none!important;font-size:14px;font-weight:500}
+#adminModal .ds-nav-btn:hover,#adminModal .ds-footer-btn:hover{background:#f1f5f9!important}
+#adminModal .ds-nav-btn.active{background:var(--a-soft)!important;color:var(--a-blue)!important;font-weight:700}
+#adminModal .ds-footer-danger{color:#c0362c!important}
+#adminModal .ds-topbar{background:#fff!important;border-bottom:1px solid var(--a-line);box-shadow:none!important;min-height:56px}
+#adminModal .ds-content{width:100%;max-width:1120px;margin:0 auto;padding:20px!important;box-sizing:border-box}
+#adminModal h2{font-size:22px!important;margin:0 0 4px;color:var(--a-ink)!important}
+#adminModal h3{font-size:16px!important;margin:0 0 10px;color:var(--a-ink)!important}
+#adminModal .muted,#adminModal .ds-page-sub,#adminModal .ds-kpi-label,#adminModal small{color:var(--a-mute)!important}
+#adminModal :is(.ds-card,.ds-kpi-card,.ds-alert-card,.ds-mini-box,.admin-stat-card,.admin-form){background:#fff!important;border:1px solid var(--a-line)!important;border-radius:12px!important;box-shadow:none!important}
+#adminModal :is(.ds-card,.admin-form){padding:18px!important}
+#adminModal :is(.ds-kpi-card,.ds-alert-card,.ds-mini-box,.admin-stat-card){padding:14px!important}
+#adminModal .ds-kpi-grid-6{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important;gap:12px!important}
+#adminModal .ds-kpi-val{font-size:22px!important}
+#adminModal .admin-list{display:grid;gap:8px}
+#adminModal .admin-list>*{border:1px solid var(--a-line)!important;border-radius:10px!important;background:#fff!important;box-shadow:none!important}
+#adminModal :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){min-height:42px;border:1px solid #cfd8e6!important;border-radius:8px!important;background:#fff!important;color:var(--a-ink)!important;padding:8px 12px;font-size:15px;box-sizing:border-box}
+#adminModal .btn{min-height:40px;border-radius:8px!important;box-shadow:none!important;font-size:14px;padding:8px 16px}
+#adminModal .btn-primary{background:var(--a-blue)!important;border:1px solid var(--a-blue)!important;color:#fff!important}
+#adminModal .btn-ghost{background:#fff!important;border:1px solid #cfd8e6!important;color:var(--a-ink)!important}
+#adminModal :is(input,select,textarea,button):focus-visible{outline:3px solid #9cc0ff;outline-offset:1px}
+@media(max-width:640px){
+ #adminModal .ds-content{padding:12px!important}
+ #adminModal :is(.ds-card,.admin-form){padding:14px!important}
+ #adminModal .ds-kpi-grid-6{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #adminModal :is(input,select,textarea){font-size:16px}
+}
