@@ -29,3 +29,15 @@
  #adminModal .ds-kpi-grid-6{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  #adminModal :is(input,select,textarea){font-size:16px}
 }
+.crop-dialog{width:min(92vw,640px);border:0;border-radius:14px;padding:16px;background:#fff;color:#172033}
+.crop-dialog::backdrop{background:rgba(0,0,0,.7)}
+.crop-dialog canvas{display:block;width:100%;aspect-ratio:16/10;touch-action:none;cursor:move;border:1px solid #cfd8e6}
+.crop-dialog input{width:100%;margin:12px 0}
+.crop-dialog div{display:flex;gap:8px;justify-content:flex-end}
+.crop-dialog button{min-height:42px;padding:8px 18px;border-radius:8px;border:1px solid #cfd8e6;background:#fff;color:#172033}
+.crop-dialog [data-a="ok"]{background:#1d5fd1;border-color:#1d5fd1;color:#fff}
+/* พื้นสว่างทั้งส่วนเนื้อหา ให้หัวข้ออ่านออก */
+#adminModal :is(.ds-main,.ds-content){background:#f7f9fc!important}
+#adminModal .ds-content>section,#adminModal .admin-product-editor-head,#adminModal .image-upload-box{background:#fff!important;border-color:#e3e8f0!important;color:#172033!important}
+#adminModal .ds-content>section{border-radius:12px;padding:14px;box-shadow:none!important}
+#adminModal :is(.mini-label,.crop-stage-caption,#adminProductEditorTitle){color:#172033!important}

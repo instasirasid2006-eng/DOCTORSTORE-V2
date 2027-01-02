@@ -1380,7 +1380,7 @@ document.addEventListener("click", async e => {
       $("#adminCategory").value = p.category || "starter";
       $("#adminPrice").value = p.price || "";
       $("#adminStock").value = p.stock ?? 0;
-      $("#adminBind").value = p.bind || "";
+      { const sel = $("#adminBind"); if (p.bind && ![...sel.options].some(o => o.value === p.bind)) sel.add(new Option(p.bind, p.bind)); sel.value = p.bind || ""; }
       $("#adminDescription").value = p.description || "";
       pendingAdminImageData = p.image || "";
       adminCropImage = null;
@@ -1428,7 +1428,50 @@ document.addEventListener("click", async e => {
   }
 });
 
-// Product image upload: automatic centered 16:10 crop (1200 × 750).
+// ครอบตัดรูปสินค้าเอง: ลากเพื่อเลื่อน ใช้สองนิ้วหรือแถบเลื่อนเพื่อซูม ผลลัพธ์ 1200 × 750 (16:10)
+function openProductCropper(image) {
+  const W = 1200, H = 750, min = Math.max(W / image.naturalWidth, H / image.naturalHeight);
+  let scale = min, x = (W - image.naturalWidth * min) / 2, y = (H - image.naturalHeight * min) / 2, dist = 0;
+  const pts = new Map();
+  const box = document.createElement("dialog");
+  box.className = "crop-dialog";
+  box.innerHTML = '<p>ลากเพื่อเลื่อน ใช้สองนิ้วเพื่อซูม</p><canvas width="1200" height="750"></canvas><input type="range" min="1" max="5" step="0.01" value="1" aria-label="ซูม"><div><button type="button" data-a="cancel">ยกเลิก</button><button type="button" data-a="ok">ใช้รูปนี้</button></div>';
+  document.body.appendChild(box);
+  const canvas = box.querySelector("canvas"), zoom = box.querySelector("input"), ctx = canvas.getContext("2d");
+  const draw = () => {
+    const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+    x = Math.min(0, Math.max(W - w, x)); y = Math.min(0, Math.max(H - h, y));
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H); ctx.drawImage(image, x, y, w, h);
+  };
+  const zoomTo = (next, cx = W / 2, cy = H / 2) => {
+    next = Math.max(min, Math.min(min * 5, next));
+    x = cx - (cx - x) * next / scale; y = cy - (cy - y) * next / scale;
+    scale = next; zoom.value = scale / min; draw();
+  };
+  const pos = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+  canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, pos(e)); dist = 0; };
+  canvas.onpointermove = e => {
+    const old = pts.get(e.pointerId); if (!old) return;
+    const p = pos(e); pts.set(e.pointerId, p);
+    if (pts.size === 1) { x += p.x - old.x; y += p.y - old.y; return draw(); }
+    const [m, n] = [...pts.values()], d = Math.hypot(m.x - n.x, m.y - n.y);
+    if (dist) zoomTo(scale * d / dist, (m.x + n.x) / 2, (m.y + n.y) / 2);
+    dist = d;
+  };
+  canvas.onpointerup = canvas.onpointercancel = e => { pts.delete(e.pointerId); dist = 0; };
+  zoom.oninput = () => zoomTo(min * Number(zoom.value));
+  const close = () => { adminCropImage = null; if ($("#adminImageFile")) $("#adminImageFile").value = ""; box.close(); box.remove(); };
+  box.addEventListener("cancel", e => { e.preventDefault(); close(); });
+  box.querySelector('[data-a="cancel"]').onclick = close;
+  box.querySelector('[data-a="ok"]').onclick = () => {
+    pendingAdminImageData = canvas.toDataURL("image/jpeg", 0.9);
+    setAdminImagePreview(pendingAdminImageData);
+    close();
+    toast("ครอบตัดรูปแล้ว กดบันทึกสินค้าเพื่อยืนยัน");
+  };
+  box.showModal(); draw();
+}
+
 $("#adminImageFile")?.addEventListener("change", e => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -1437,11 +1480,7 @@ $("#adminImageFile")?.addEventListener("change", e => {
     const image = new Image();
     image.onload = () => {
       adminCropImage = image;
-      const button = $("#cropAdminImage");
-      if (button) button.disabled = false;
-      setAdminImagePreview(dataUrl);
-      const preview = $("#adminImagePreview");
-      if (preview) preview.style.cssText = "width:100%;height:100%;object-fit:contain;display:block";
+      openProductCropper(image);
     };
     image.onerror = () => toast("เปิดรูปภาพนี้ไม่ได้ กรุณาเลือกรูปอื่น");
     image.src = dataUrl;
@@ -1456,52 +1495,6 @@ $("#clearAdminImage")?.addEventListener("click", () => {
   setAdminImagePreview("");
 });
 
-$("#cropAdminImage")?.addEventListener("click", async () => {
-  if (!adminCropImage?.naturalWidth) return toast("กรุณาเลือกรูปภาพจากเครื่องก่อน");
-  const button = $("#cropAdminImage");
-  const saveButton = $("#saveProduct");
-  if (button) { button.disabled = true; button.textContent = "กำลังครอบตัดภาพ..."; }
-  if (saveButton) saveButton.disabled = true;
-  try {
-    const outputWidth = 1200, outputHeight = 750, targetRatio = outputWidth / outputHeight;
-    const sourceWidth = adminCropImage.naturalWidth, sourceHeight = adminCropImage.naturalHeight;
-    let sx = 0, sy = 0, sw = sourceWidth, sh = sourceHeight;
-    if (sourceWidth / sourceHeight > targetRatio) {
-      sw = sourceHeight * targetRatio;
-      sx = (sourceWidth - sw) / 2;
-    } else {
-      sh = sourceWidth / targetRatio;
-      sy = (sourceHeight - sh) / 2;
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = outputWidth; canvas.height = outputHeight;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("เบราว์เซอร์ไม่รองรับการครอบตัดภาพ");
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = "high";
-    context.drawImage(adminCropImage, sx, sy, sw, sh, 0, 0, outputWidth, outputHeight);
-    const blob = await new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error("สร้างภาพที่ครอบตัดไม่สำเร็จ")), "image/jpeg", 0.92));
-    const croppedData = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(new Error("อ่านภาพที่ครอบตัดไม่สำเร็จ"));
-      reader.readAsDataURL(blob);
-    });
-    pendingAdminImageData = croppedData;
-    setAdminImagePreview(croppedData);
-    const preview = $("#adminImagePreview");
-    if (preview) preview.style.cssText = "width:100%;height:100%;object-fit:cover;display:block";
-    adminCropImage = null;
-    if ($("#adminImageFile")) $("#adminImageFile").value = "";
-    toast("ครอบตัดอัตโนมัติ 16:10 เรียบร้อย กดบันทึกสินค้าเพื่อยืนยัน");
-  } catch (error) {
-    console.error("DoctorStore auto crop error:", error);
-    toast(error?.message || "ครอบตัดภาพไม่สำเร็จ");
-  } finally {
-    if (button) { button.textContent = "ครอบตัดอัตโนมัติ 16:10 (1200 × 750)"; button.disabled = !adminCropImage?.naturalWidth; }
-    if (saveButton) saveButton.disabled = false;
-  }
-});
 
 $("#settingQrFile")?.addEventListener("change", e => {
   const file = e.target.files?.[0];
@@ -2096,7 +2089,7 @@ $("#saveProduct")?.addEventListener("click", async () => {
     }
 
     // A newly selected file must be converted to the fixed 16:10 image before saving.
-    if (adminCropImage?.naturalWidth) throw new Error("กรุณากดครอบตัดอัตโนมัติ 16:10 ก่อนบันทึกสินค้า");
+    if (adminCropImage?.naturalWidth) throw new Error("กรุณาครอบตัดรูปและกด ใช้รูปนี้ ก่อนบันทึกสินค้า");
     // Keep the existing image when editing without selecting/cropping a replacement.
     const current = wasEditing ? products.find(x => x.id === targetId) : null;
     if (wasEditing && !current) throw new Error("ไม่พบสินค้าที่ต้องการแก้ไข กรุณาเปิดรายการใหม่อีกครั้ง");
