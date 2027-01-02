@@ -85,3 +85,124 @@ body.admin-page-active:not(.light-theme) .admin-login-page .field-label input{ba
 .admin-login-page .feature-body{box-sizing:border-box}
 body.admin-page-active:not(.light-theme) .admin-login-page .inline-message{color:#cbd5e1!important}
 body.admin-page-active.light-theme .admin-login-page .inline-message{color:#526176!important}
+
+
+/* DoctorStore admin header: storefront-style theme control and profile dropdown */
+#adminModal .ds-topbar{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:14px!important;min-height:64px!important;padding:8px 18px!important;
+  position:relative;z-index:30;box-sizing:border-box;
+}
+#adminModal .ds-topbar-right{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  gap:10px!important;min-width:0;flex-wrap:nowrap;
+}
+#adminModal .ds-theme-frame{
+  display:flex;align-items:center;justify-content:center;padding:4px;
+  border:1px solid var(--a-line,#dce3ed);border-radius:14px;
+  background:var(--a-soft,#f5f7fb);flex:0 0 auto;
+}
+#adminModal .ds-theme-frame .admin-theme-toggle{
+  border:0!important;border-radius:10px!important;min-height:38px!important;
+  padding:7px 12px!important;background:transparent!important;
+  color:inherit!important;font-weight:800!important;white-space:nowrap;
+}
+#adminModal .ds-profile-wrap{position:relative;flex:0 0 auto}
+#adminModal .ds-profile{
+  display:flex!important;align-items:center!important;gap:9px!important;
+  min-height:48px;padding:5px 10px!important;border:1px solid var(--a-line,#dce3ed)!important;
+  border-radius:13px!important;background:var(--a-soft,#f5f7fb)!important;
+  color:inherit!important;text-align:left;cursor:pointer;font:inherit;
+}
+#adminModal .ds-profile .ds-avatar{display:grid;place-items:center;width:34px;height:34px;
+  border-radius:50%;background:#dcecff;font-size:18px;flex:0 0 auto}
+#adminModal .ds-profile-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+#adminModal .ds-profile-name{font-size:13px;font-weight:800;line-height:1.2}
+#adminModal .ds-profile-role{font-size:11px;opacity:.72;line-height:1.2}
+#adminModal .ds-profile-chevron{font-size:17px;opacity:.7;margin-left:3px}
+#adminModal .ds-profile-dropdown{
+  position:absolute;right:0;top:calc(100% + 8px);width:220px;padding:6px;
+  border:1px solid var(--a-line,#dce3ed);border-radius:14px;
+  background:var(--a-panel,#fff);color:var(--a-ink,#202b3c);
+  box-shadow:0 14px 38px rgba(0,0,0,.22);z-index:1000;
+}
+#adminModal .ds-profile-dropdown.hidden{display:none!important}
+#adminModal .ds-profile-menu-item{
+  display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;
+  border:0;border-radius:9px;background:transparent;color:inherit;
+  text-align:left;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+}
+#adminModal .ds-profile-menu-item:hover{background:rgba(100,130,170,.14)}
+#adminModal .ds-profile-menu-item.danger{color:#e05252}
+#adminModal .ds-brand-icon{display:flex;align-items:center;justify-content:center;
+  width:34px;height:34px;overflow:hidden;border-radius:9px;flex:0 0 auto}
+#adminModal .ds-brand-icon img{display:block;width:100%;height:100%;object-fit:cover}
+body.admin-page-active:not(.light-theme) #adminModal .ds-theme-frame,
+body.admin-page-active:not(.light-theme) #adminModal .ds-profile,
+body.admin-page-active:not(.light-theme) #adminModal .ds-profile-dropdown{
+  background:#111c30!important;color:#e8eef8!important;border-color:#263751!important;
+}
+body.admin-page-active.light-theme #adminModal .ds-theme-frame,
+body.admin-page-active.light-theme #adminModal .ds-profile,
+body.admin-page-active.light-theme #adminModal .ds-profile-dropdown{
+  background:#fff!important;color:#263449!important;border-color:#dce3ed!important;
+}
+@media(max-width:600px){
+  #adminModal .ds-topbar{padding:7px 10px!important;gap:6px!important}
+  #adminModal .ds-topbar-right{gap:6px!important}
+  #adminModal .ds-theme-frame .admin-theme-toggle{font-size:11px!important;padding:6px 8px!important}
+  #adminModal .ds-profile{padding:4px 7px!important;gap:6px!important}
+  #adminModal .ds-profile-name{font-size:11px}
+  #adminModal .ds-profile-role{font-size:10px}
+}
+
+
+/* DoctorStore admin readability and refreshed order/member screens */
+#adminModal .admin-orders-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:0 0 14px}
+#adminModal .admin-orders-toolbar h3{margin:0 0 4px}
+#adminModal .admin-orders-toolbar p{margin:0}
+#adminModal .admin-order-search{display:flex;align-items:center;gap:8px;width:min(470px,58%)}
+#adminModal #adminOrderCodeSearch{flex:1;min-width:0}
+#adminModal .admin-order-card{display:flex;align-items:center;justify-content:space-between;padding:16px!important;min-height:84px}
+#adminModal .admin-order-main{display:grid;gap:7px;min-width:0;width:100%}
+#adminModal .admin-order-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#adminModal .admin-order-heading b{font-size:15px;overflow-wrap:anywhere}
+#adminModal .admin-order-status{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+#adminModal .admin-order-status.is-success{background:#dcfce7;color:#166534!important}
+#adminModal .admin-order-status.is-cancelled{background:#fee2e2;color:#991b1b!important}
+#adminModal .admin-order-status.is-pending{background:#fef3c7;color:#92400e!important}
+#adminModal .admin-member-toolbar{display:flex;gap:10px;align-items:center;margin:14px 0}
+#adminModal .admin-member-toolbar input{flex:1;min-width:0}
+#adminModal #adminMembersList{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+#adminModal #adminMembersList .admin-member-row{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  width:100%;min-height:112px;padding:16px!important;text-align:left;
+  border-radius:14px!important;cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s;
+}
+#adminModal #adminMembersList .admin-member-row:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(15,23,42,.08)!important}
+#adminModal #adminMembersList .admin-member-row.active{border:2px solid #2684ff!important;box-shadow:0 0 0 3px rgba(38,132,255,.12)!important}
+#adminModal .admin-member-main{display:grid;gap:6px;min-width:0}
+#adminModal .admin-member-main b{font-size:15px;overflow-wrap:anywhere}
+#adminModal .admin-member-main small{overflow-wrap:anywhere}
+#adminModal .admin-member-row>strong{font-size:17px;white-space:nowrap;color:#0b9b70!important}
+#adminModal .admin-member-adjust{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,260px) auto;gap:10px;align-items:center}
+#adminModal .admin-member-selected{padding:12px 14px;border:1px solid var(--a-line);border-radius:10px;font-weight:650;min-width:0}
+#adminModal .admin-stat-grid{gap:12px}
+@media(max-width:700px){
+ #adminModal .admin-orders-toolbar{align-items:stretch;flex-direction:column}
+ #adminModal .admin-order-search{width:100%}
+ #adminModal .admin-member-adjust{grid-template-columns:1fr}
+ #adminModal #adminMembersList{grid-template-columns:1fr}
+}
+
+/* Ensure every nested admin label inherits a readable theme color, not pale legacy text. */
+body.admin-page-active:not(.light-theme) #adminModal .ds-content :is(h1,h2,h3,h4,h5,p,label,b,strong,span,small,em,div,li,td,th){color:#e8eef8}
+body.admin-page-active:not(.light-theme) #adminModal .ds-content :is(.muted,small,.admin-member-hint,.ds-page-sub){color:#aebbd0}
+body.admin-page-active:not(.light-theme) #adminModal .ds-content :is(.admin-item,.admin-member-row,.admin-order-card,.admin-member-selected,.admin-member-adjust,.admin-stat-card,.admin-form,.admin-list>*){background:#111c30!important;border-color:#2b3c56!important}
+body.admin-page-active:not(.light-theme) #adminModal .ds-content :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background:#0b1424!important;color:#f4f8ff!important;border-color:#3a506e!important}
+body.admin-page-active:not(.light-theme) #adminModal .ds-content input::placeholder,
+body.admin-page-active:not(.light-theme) #adminModal .ds-content textarea::placeholder{color:#8fa1ba!important;opacity:1}
+body.admin-page-active.light-theme #adminModal .ds-content :is(h1,h2,h3,h4,h5,p,label,b,strong,span,small,em,div,li,td,th){color:#263449}
+body.admin-page-active.light-theme #adminModal .ds-content :is(.muted,small,.admin-member-hint,.ds-page-sub){color:#65748a}
+body.admin-page-active.light-theme #adminModal .ds-content :is(.admin-item,.admin-member-row,.admin-order-card,.admin-member-selected,.admin-member-adjust,.admin-stat-card,.admin-form,.admin-list>*){background:#fff!important;border-color:#dce3ed!important}
+body.admin-page-active.light-theme #adminModal .ds-content :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background:#fff!important;color:#202b3c!important;border-color:#cbd5e1!important}

@@ -1113,7 +1113,10 @@ async function renderAdminOrders() {
   if (!list) return;
   list.innerHTML = '<p class="muted">กำลังโหลดคำสั่งซื้อจากฐานข้อมูล…</p>';
   try {
-    const response = await fetch(`/api/admin/orders?page=${adminOrderPage}&limit=30`, { credentials: "same-origin", cache: "no-store" });
+    const orderCode = String($("#adminOrderCodeSearch")?.value || "").trim();
+    const query = new URLSearchParams({ page: String(adminOrderPage), limit: "30" });
+    if (orderCode) query.set("code", orderCode);
+    const response = await fetch(`/api/admin/orders?${query.toString()}`, { credentials: "same-origin", cache: "no-store" });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "โหลดคำสั่งซื้อไม่สำเร็จ");
     orders = Array.isArray(data.orders) ? data.orders : [];
@@ -1123,27 +1126,48 @@ async function renderAdminOrders() {
     return;
   }
   list.innerHTML = orders.length ? orders.map(o => `
-    <div class="admin-item">
-      <div class="admin-item-info"><div>
-        <b>คำสั่งซื้อ #${escapeHtml(o.id)} · ${money(o.total)}</b>
+    <article class="admin-item admin-order-card">
+      <div class="admin-order-main">
+        <div class="admin-order-heading">
+          <b>คำสั่งซื้อ #${escapeHtml(o.id)} · ${money(o.total)}</b>
+          <span class="admin-order-status ${o.status === "สำเร็จ" ? "is-success" : o.status === "ยกเลิก" ? "is-cancelled" : "is-pending"}">${escapeHtml(o.status || "รอดำเนินการ")}</span>
+        </div>
         <small>สมาชิก: ${escapeHtml(o.member || "-")} ${o.memberCode ? `· ${escapeHtml(o.memberCode)}` : ""}</small>
         <small>${escapeHtml(o.date || "-")} · ${(o.items || []).map(x => escapeHtml(x.name)).join(", ")}</small>
-        <small>สถานะปัจจุบัน: ${escapeHtml(o.status || "รอดำเนินการ")}</small>
-      </div></div>
-      <div class="admin-actions">
-        <button class="btn btn-ghost" type="button" data-copy-order="${escapeHtml(o.id)}">คัดลอกรหัส</button>
-        <select data-order-status="${escapeHtml(o.dbId || o.id)}">
-          <option value="รอดำเนินการ" ${o.status === "รอดำเนินการ" ? "selected" : ""}>รอดำเนินการ</option>
-          <option value="กำลังตรวจสอบ" ${o.status === "กำลังตรวจสอบ" ? "selected" : ""}>กำลังตรวจสอบ</option>
-          <option value="สำเร็จ" ${o.status === "สำเร็จ" ? "selected" : ""}>สำเร็จ</option>
-          <option value="ยกเลิก" ${o.status === "ยกเลิก" ? "selected" : ""}>ยกเลิก</option>
-        </select>
       </div>
-    </div>`).join("") : '<p class="muted">ยังไม่มีคำสั่งซื้อในฐานข้อมูล</p>';
+    </article>`).join("") : `<p class="muted">${orderCode ? "ไม่พบรหัสคำสั่งซื้อที่ตรงกัน" : "ยังไม่มีคำสั่งซื้อในฐานข้อมูล"}</p>`;
 }
 
 
 document.addEventListener("click", e => {
+  const profileToggle = e.target.closest("#adminProfileToggle");
+  const profileDropdown = document.getElementById("adminProfileDropdown");
+  if (profileToggle) {
+    const opened = profileDropdown && profileDropdown.classList.toggle("hidden") === false;
+    profileToggle.setAttribute("aria-expanded", String(!!opened));
+  } else if (profileDropdown && !e.target.closest("#adminProfileDropdown")) {
+    profileDropdown.classList.add("hidden");
+    document.getElementById("adminProfileToggle")?.setAttribute("aria-expanded", "false");
+  }
+
+  const profileAction = e.target.closest("[data-admin-profile-action]");
+  if (profileAction) {
+    const action = profileAction.dataset.adminProfileAction;
+    profileDropdown?.classList.add("hidden");
+    document.getElementById("adminProfileToggle")?.setAttribute("aria-expanded", "false");
+    if (action === "settings") {
+      document.querySelector('#adminModal [data-admin-tab="settings"]')?.click();
+    } else if (action === "store") {
+      location.hash = "home";
+    } else if (action === "logout") {
+      (async () => {
+        try { await fetch("/api/admin/session", {method:"DELETE",credentials:"same-origin"}); } catch {}
+        adminAuthenticated = false;
+        location.hash = "home";
+      })();
+    }
+  }
+
   if (e.target.closest("#dsMobileMenuBtn")) {
     // พับ/กางรายการเมนูในแนวตั้ง โดยไม่ย่อความกว้างแถบด้านข้าง
     const shell = document.getElementById("adminModal");
@@ -1217,6 +1241,15 @@ function renderAdminAll() {
 document.addEventListener("input", e => {
   if (e.target?.id === "luckyDrawQuantity") updateLuckyDrawTotal();
   if (e.target?.id === "adminProductSearch") renderAdminProducts();
+});
+document.addEventListener("click", e => {
+  if (e.target.closest("#adminOrderCodeSearchBtn")) renderAdminOrders();
+});
+document.addEventListener("keydown", e => {
+  if (e.target?.id === "adminOrderCodeSearch" && e.key === "Enter") {
+    e.preventDefault();
+    renderAdminOrders();
+  }
 });
 document.addEventListener("change", e => {
   if (e.target?.id === "adminProductFilter") renderAdminProducts();
@@ -1666,25 +1699,7 @@ $("#topupSlip")?.addEventListener("change", e => {
   });
 });
 
-document.addEventListener("change", async e => {
-  const statusSelect = e.target.closest("[data-order-status]");
-  if (!statusSelect) return;
-  const previous = statusSelect.dataset.previous || "รอดำเนินการ";
-  statusSelect.disabled = true;
-  try {
-    const response = await fetch(`/api/admin/orders/${encodeURIComponent(statusSelect.dataset.orderStatus)}/status`, {
-      method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ status: statusSelect.value })
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "อัปเดตสถานะไม่สำเร็จ");
-    toast("อัปเดตสถานะคำสั่งซื้อแล้ว");
-    await renderAdminOrders();
-  } catch (error) {
-    toast(error.message || "อัปเดตสถานะไม่สำเร็จ");
-    statusSelect.value = previous;
-  } finally { statusSelect.disabled = false; }
-});
+
 
 $("#categoryTabs")?.addEventListener("click", e => {
   const t = e.target.closest("[data-category]");

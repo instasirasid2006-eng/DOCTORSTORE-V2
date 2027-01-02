@@ -872,14 +872,22 @@ async function api(request, env, url) {
     const url = new URL(request.url);
     const page = Math.max(1, Math.floor(Number(url.searchParams.get("page") || 1)));
     const limit = Math.min(30, Math.max(1, Math.floor(Number(url.searchParams.get("limit") || 30))));
-    const totalRow = await db.prepare("SELECT COUNT(*) AS total FROM orders").first();
-    const total = Number(totalRow?.total || 0), offset = (page - 1) * limit;
-    const rows = await db.prepare(`
+    const code = String(url.searchParams.get("code") || "").trim().slice(0, 128);
+    const offset = (page - 1) * limit;
+    const baseQuery = `
       SELECT o.id AS db_id, o.user_id, o.total, o.status, o.order_json, o.created_at,
              u.username, u.email, u.member_code
       FROM orders o LEFT JOIN users u ON u.id=o.user_id
-      ORDER BY o.created_at DESC LIMIT ? OFFSET ?
-    `).bind(limit, offset).all();
+    `;
+    const rows = code
+      ? await db.prepare(`${baseQuery}
+          WHERE LOWER(CAST(o.id AS TEXT)) = LOWER(?)
+             OR LOWER(COALESCE(json_extract(o.order_json, '$.id'), '')) = LOWER(?)
+          ORDER BY o.created_at DESC LIMIT ?`
+        ).bind(code, code, limit).all()
+      : await db.prepare(`${baseQuery}
+          ORDER BY o.created_at DESC LIMIT ? OFFSET ?`
+        ).bind(limit, offset).all();
     const orders = (rows.results || []).map(row => {
       let order = {};
       try { order = JSON.parse(row.order_json || "{}"); } catch {}

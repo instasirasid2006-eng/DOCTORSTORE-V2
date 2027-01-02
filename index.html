@@ -283,7 +283,7 @@
 
     <aside class="ds-sidebar" id="dsSidebar" aria-label="เมนูผู้ดูแลระบบ">
       <div class="ds-brand">
-        <div class="ds-brand-icon"><img src="/doctorstore-store-brand.webp" alt="DoctorStore"></div>
+        <div class="ds-brand-icon"><img src="/doctorstore-admin-brand.jpg" alt="DoctorStore"></div>
         <div class="ds-brand-text">
           <div class="ds-brand-title">DoctorStore Admin</div>
           
@@ -347,12 +347,22 @@
           </div>
         </div>
         <div class="ds-topbar-right">
-          <button class="btn btn-ghost admin-theme-toggle" id="adminThemeToggleDashboard" type="button">☀️ โหมดกลางวัน</button>
-          <div class="ds-profile">
-            <div class="ds-avatar">👤</div>
-            <div class="ds-profile-meta">
-              <div class="ds-profile-name">#9999_DTS</div>
-              <div class="ds-profile-role">Admin</div>
+          <div class="ds-theme-frame" aria-label="ตั้งค่าธีม">
+            <button class="btn btn-ghost admin-theme-toggle" id="adminThemeToggleDashboard" type="button">☀️ โหมดกลางวัน</button>
+          </div>
+          <div class="ds-profile-wrap">
+            <button class="ds-profile" id="adminProfileToggle" type="button" aria-expanded="false" aria-controls="adminProfileDropdown">
+              <span class="ds-avatar">👤</span>
+              <span class="ds-profile-meta">
+                <span class="ds-profile-name">#9999_DTS</span>
+                <span class="ds-profile-role">Admin</span>
+              </span>
+              <span class="ds-profile-chevron" aria-hidden="true">⌄</span>
+            </button>
+            <div class="ds-profile-dropdown hidden" id="adminProfileDropdown">
+              <button type="button" class="ds-profile-menu-item" data-admin-profile-action="settings"><span>⚙️</span> ตั้งค่าระบบ</button>
+              <button type="button" class="ds-profile-menu-item" data-admin-profile-action="store"><span>🏠</span> กลับสู่หน้าเว็บไซต์</button>
+              <button type="button" class="ds-profile-menu-item danger" data-admin-profile-action="logout"><span>↪</span> ออกจากระบบ</button>
             </div>
           </div>
         </div>
@@ -490,7 +500,17 @@
         <div id="adminProductList" class="admin-list"></div>
       </section>
       
-      <section id="adminOrders" class="hidden"><h3>จัดการคำสั่งซื้อ</h3><div id="adminOrderList" class="admin-list"></div><div id="adminOrderPagination" class="admin-pagination"></div></section>
+      <section id="adminOrders" class="hidden">
+          <div class="admin-orders-toolbar">
+            <div><h3>จัดการคำสั่งซื้อ</h3><p class="muted">ค้นหาด้วยรหัสคำสั่งซื้อเท่านั้น</p></div>
+            <div class="admin-order-search">
+              <input id="adminOrderCodeSearch" type="search" placeholder="กรอกรหัสคำสั่งซื้อ..." autocomplete="off">
+              <button class="btn btn-primary" type="button" id="adminOrderCodeSearchBtn">ค้นหา</button>
+            </div>
+          </div>
+          <div id="adminOrderList" class="admin-list"></div>
+          <div id="adminOrderPagination" class="admin-pagination"></div>
+        </section>
       <section id="adminLuckyBox" class="hidden">
         <h3>จัดการกล่องสุ่ม</h3>
         <p class="muted">จัดการกล่องสุ่มด้วยแบบฟอร์ม ไม่ต้องแก้ JSON — ตั้งค่ากล่อง เพิ่มรางวัล และเปิดขายได้จากหน้านี้ ระบบจะสร้างตาราง Lucky Box ใน D1 ให้อัตโนมัติเมื่อเปิดใช้งานครั้งแรก</p>
